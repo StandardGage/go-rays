@@ -1,4 +1,4 @@
-package main
+package vec3
 
 import (
 	"math"
@@ -13,7 +13,7 @@ func randFloat(min, max float64) float64 {
 	return min + rand.Float64()*(max-min)
 }
 
-func NewVec3(x, y, z float64) Vec3 {
+func New(x, y, z float64) Vec3 {
 	return Vec3{x, y, z}
 }
 
@@ -80,7 +80,7 @@ func (v Vec3) Normalize() Vec3 {
 
 func RandomInUnitSphere() Vec3 {
 	for {
-		p := NewVec3(
+		p := New(
 			randFloat(-1, 1),
 			randFloat(-1, 1),
 			randFloat(-1, 1),
@@ -103,6 +103,10 @@ func Refract(uv, n Vec3, etaiOverEtat float64) Vec3 {
 	cosTheta := math.Min(uv.MulScalar(-1).Dot(n), 1.0)
 	rOutPerp := uv.Add(n.MulScalar(cosTheta)).MulScalar(etaiOverEtat)
 	rOutParallel := n.MulScalar(-math.Sqrt(math.Abs(1.0 - rOutPerp.LengthSquared())))
+
+	// Debug log
+	// fmt.Fprintf(os.Stderr, "Refract: uv=%v n=%v eta=%v cosTheta=%v rOutPerp=%v rOutParallel=%v\n",
+	// 	uv, n, etaiOverEtat, cosTheta, rOutPerp, rOutParallel)
 	return rOutPerp.Add(rOutParallel)
 }
 

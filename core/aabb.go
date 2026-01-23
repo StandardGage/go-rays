@@ -1,18 +1,20 @@
-package main
+package core
+
+import "gorays/vec3"
 
 // Axis-Aligned Bounding Box
 type AABB struct {
-	Min Vec3
-	Max Vec3
+	Min vec3.Vec3
+	Max vec3.Vec3
 }
 
 func SurroundingBox(box0, box1 AABB) AABB {
-	small := Vec3{
+	small := vec3.Vec3{
 		X: min(box0.Min.X, box1.Min.X),
 		Y: min(box0.Min.Y, box1.Min.Y),
 		Z: min(box0.Min.Z, box1.Min.Z),
 	}
-	big := Vec3{
+	big := vec3.Vec3{
 		X: max(box0.Max.X, box1.Max.X),
 		Y: max(box0.Max.Y, box1.Max.Y),
 		Z: max(box0.Max.Z, box1.Max.Z),

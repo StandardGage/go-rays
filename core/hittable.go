@@ -1,14 +1,18 @@
-package main
+package core
+
+import (
+	"gorays/vec3"
+)
 
 type HitRecord struct {
 	T         float64
-	Point     Vec3
-	Normal    Vec3
+	Point     vec3.Vec3
+	Normal    vec3.Vec3
 	FrontFace bool
 	Material  Material
 }
 
-func (h *HitRecord) SetFaceNormal(r Ray, outwardNormal Vec3) {
+func (h *HitRecord) SetFaceNormal(r Ray, outwardNormal vec3.Vec3) {
 	h.FrontFace = r.Direction.Dot(outwardNormal) < 0
 	if h.FrontFace {
 		h.Normal = outwardNormal

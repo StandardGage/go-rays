@@ -1,4 +1,8 @@
-package main
+package core
+
+import (
+	"gorays/vec3"
+)
 
 /*
 Attenuation - color multiplier for scattered ray
@@ -7,5 +11,5 @@ Ok - whether the ray was scattered
 */
 
 type Material interface {
-	Scatter(rIn Ray, rec HitRecord) (attenuation Vec3, scattered Ray, ok bool)
+	Scatter(rIn Ray, rec HitRecord) (attenuation vec3.Vec3, scattered Ray, ok bool)
 }

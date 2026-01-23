@@ -1,7 +1,9 @@
-package main
+package render
 
 import (
 	"fmt"
+	"gorays/core"
+	"gorays/vec3"
 	"math"
 	"math/rand"
 	"os"
@@ -24,7 +26,7 @@ type Renderer struct {
 }
 
 // Render renders the scene using multiple workers and tiles
-func (r Renderer) Render(camera Camera, world Hittable) []Color {
+func (r Renderer) Render(camera core.Camera, world core.Hittable) []Color {
 	pixels := make([]Color, r.Width*r.Height)
 
 	tiles := r.makeTiles()
@@ -77,14 +79,14 @@ func (r Renderer) Render(camera Camera, world Hittable) []Color {
 // renderTile renders a single tile of pixels
 func (r Renderer) renderTile(
 	pixels []Color,
-	camera Camera,
-	world Hittable,
+	camera core.Camera,
+	world core.Hittable,
 	tile Tile,
 	rng *rand.Rand,
 ) {
 	for y := tile.Y0; y < tile.Y1; y++ {
 		for x := tile.X0; x < tile.X1; x++ {
-			col := NewVec3(0, 0, 0)
+			col := vec3.New(0, 0, 0)
 			for s := 0; s < r.SamplesPerPixel; s++ {
 				u := (float64(x) + rng.Float64()) / float64(r.Width-1)
 				v := (float64(y) + rng.Float64()) / float64(r.Height-1)
@@ -96,7 +98,7 @@ func (r Renderer) renderTile(
 			col = col.DivScalar(float64(r.SamplesPerPixel))
 
 			// Gamma correction γ=2.0
-			col = NewVec3(
+			col = vec3.New(
 				math.Sqrt(col.X),
 				math.Sqrt(col.Y),
 				math.Sqrt(col.Z),

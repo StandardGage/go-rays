@@ -1,6 +1,9 @@
-package main
+package material
 
 import (
+	"gorays/core"
+	"gorays/render"
+	"gorays/vec3"
 	"math"
 	"math/rand"
 )
@@ -17,11 +20,11 @@ func reflectance(cosine, refIdx float64) float64 {
 }
 
 func (d Dielectric) Scatter(
-	rIn Ray,
-	rec HitRecord,
-) (Color, Ray, bool) {
+	rIn core.Ray,
+	rec core.HitRecord,
+) (render.Color, core.Ray, bool) {
 
-	attenuation := NewVec3(1.0, 1.0, 1.0)
+	attenuation := vec3.New(1.0, 1.0, 1.0)
 
 	var refractionRatio float64
 	if rec.FrontFace {
@@ -35,14 +38,15 @@ func (d Dielectric) Scatter(
 	sinTheta := math.Sqrt(1.0 - cosTheta*cosTheta)
 
 	cannotRefract := refractionRatio*sinTheta > 1.0
-	var direction Vec3
+	var direction vec3.Vec3
 
 	if cannotRefract || reflectance(cosTheta, refractionRatio) > rand.Float64() {
-		direction = Reflect(unitDir, rec.Normal)
+		direction = vec3.Reflect(unitDir, rec.Normal)
 	} else {
-		direction = Refract(unitDir, rec.Normal, refractionRatio)
+		direction = vec3.Refract(unitDir, rec.Normal, refractionRatio)
 	}
 
-	scattered := NewRay(rec.Point, direction)
+	scattered := core.NewRay(rec.Point, direction)
+	// fmt.Fprintf(os.Stderr, "Dielectric Scatter: rIn=%v rec.Normal=%v direction=%v\n", rIn.Direction, rec.Normal, direction)
 	return attenuation, scattered, true
 }

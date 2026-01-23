@@ -1,14 +1,18 @@
-package main
+package scene
 
-import "math"
+import (
+	"gorays/core"
+	"gorays/vec3"
+	"math"
+)
 
 type Sphere struct {
-	Center   Vec3
+	Center   vec3.Vec3
 	Radius   float64
-	Material Material
+	Material core.Material
 }
 
-func (s Sphere) Hit(r Ray, tMin, tMax float64, rec *HitRecord) bool {
+func (s Sphere) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 	oc := r.Origin.Sub(s.Center)
 	a := r.Direction.Dot(r.Direction)
 	half_b := oc.Dot(r.Direction)
@@ -30,14 +34,15 @@ func (s Sphere) Hit(r Ray, tMin, tMax float64, rec *HitRecord) bool {
 
 	rec.T = root
 	rec.Point = r.At(rec.T)
-	rec.Normal = rec.Point.Sub(s.Center).DivScalar(s.Radius)
+	outwardNormal := rec.Point.Sub(s.Center).DivScalar(s.Radius)
+	rec.SetFaceNormal(r, outwardNormal)
 	rec.Material = s.Material
 	return true
 }
 
-func (s Sphere) BoundingBox() AABB {
-	r := Vec3{s.Radius, s.Radius, s.Radius}
-	return AABB{
+func (s Sphere) BoundingBox() core.AABB {
+	r := vec3.New(s.Radius, s.Radius, s.Radius)
+	return core.AABB{
 		Min: s.Center.Sub(r),
 		Max: s.Center.Add(r),
 	}

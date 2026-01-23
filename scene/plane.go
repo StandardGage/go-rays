@@ -1,15 +1,19 @@
-package main
+package scene
 
-import "math"
+import (
+	"gorays/core"
+	"gorays/vec3"
+	"math"
+)
 
 // Plane represents an infinite plane in 3D space
 type Plane struct {
-	Point    Vec3     // A point on the plane
-	Normal   Vec3     // Normal vector of the plane (should be normalized)
-	Material Material // Material of the plane
+	Point    vec3.Vec3     // A point on the plane
+	Normal   vec3.Vec3     // Normal vector of the plane (should be normalized)
+	Material core.Material // Material of the plane
 }
 
-func (p Plane) Hit(r Ray, tMin, tMax float64, rec *HitRecord) bool {
+func (p Plane) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 	denom := p.Normal.Dot(r.Direction)
 	if math.Abs(denom) < 1e-6 {
 		return false
@@ -34,9 +38,9 @@ func (p Plane) Hit(r Ray, tMin, tMax float64, rec *HitRecord) bool {
 }
 
 // BoundingBox with value receiver
-func (p Plane) BoundingBox() AABB {
+func (p Plane) BoundingBox() core.AABB {
 	infinity := 1e6
-	min := Vec3{-infinity, -0.0001, -infinity}
-	max := Vec3{infinity, 0.0001, infinity}
-	return AABB{Min: min, Max: max}
+	min := vec3.New(-infinity, -infinity, -infinity)
+	max := vec3.New(infinity, infinity, infinity)
+	return core.AABB{Min: min, Max: max}
 }

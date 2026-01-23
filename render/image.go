@@ -1,11 +1,12 @@
-package main
+package render
 
 import (
 	"fmt"
+	"gorays/vec3"
 	"io"
 )
 
-type Color = Vec3
+type Color = vec3.Vec3
 
 func clamp(x, min, max float64) float64 {
 	if x < min {
