@@ -1,11 +1,11 @@
 package main
 
 type HitRecord struct {
-	T float64
-	Point Vec3
-	Normal Vec3
+	T         float64
+	Point     Vec3
+	Normal    Vec3
 	FrontFace bool
-	Material Material
+	Material  Material
 }
 
 func (h *HitRecord) SetFaceNormal(r Ray, outwardNormal Vec3) {
@@ -18,5 +18,6 @@ func (h *HitRecord) SetFaceNormal(r Ray, outwardNormal Vec3) {
 }
 
 type Hittable interface {
-	Hit(r Ray, tMin, tMax float64) (HitRecord, bool)
+	Hit(r Ray, tMin, tMax float64, rec *HitRecord) bool
+	BoundingBox() AABB
 }

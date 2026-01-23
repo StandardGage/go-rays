@@ -1,5 +1,11 @@
 package main
 
+/*
+Attenuation - color multiplier for scattered ray
+Scattered - the scattered ray
+Ok - whether the ray was scattered
+*/
+
 type Material interface {
-	// Placeholder for material methods
+	Scatter(rIn Ray, rec HitRecord) (attenuation Vec3, scattered Ray, ok bool)
 }

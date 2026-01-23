@@ -8,36 +8,37 @@ type Sphere struct {
 	Material Material
 }
 
-func (s Sphere) Hit(r Ray, tMin, tMax float64) (HitRecord, bool) {
+func (s Sphere) Hit(r Ray, tMin, tMax float64, rec *HitRecord) bool {
 	oc := r.Origin.Sub(s.Center)
+	a := r.Direction.Dot(r.Direction)
+	half_b := oc.Dot(r.Direction)
+	c := oc.Dot(oc) - s.Radius*s.Radius
+	discriminant := half_b*half_b - a*c
 
-	a := r.Direction.LengthSquared()
-	halfB := oc.Dot(r.Direction)
-	c := oc.LengthSquared() - s.Radius*s.Radius
-
-	discriminant := halfB*halfB - a*c
 	if discriminant < 0 {
-		return HitRecord{}, false
+		return false
 	}
 
-	sqrtD := math.Sqrt(discriminant)
-
-	// Find nearest root in range
-	root := (-halfB - sqrtD) / a
+	sqrtd := math.Sqrt(discriminant)
+	root := (-half_b - sqrtd) / a
 	if root < tMin || root > tMax {
-		root = (-halfB + sqrtD) / a
+		root = (-half_b + sqrtd) / a
 		if root < tMin || root > tMax {
-			return HitRecord{}, false
+			return false
 		}
 	}
 
-	rec := HitRecord{}
 	rec.T = root
 	rec.Point = r.At(rec.T)
-
-	outwardNormal := rec.Point.Sub(s.Center).DivScalar(s.Radius)
-	rec.SetFaceNormal(r, outwardNormal)
+	rec.Normal = rec.Point.Sub(s.Center).DivScalar(s.Radius)
 	rec.Material = s.Material
+	return true
+}
 
-	return rec, true
+func (s Sphere) BoundingBox() AABB {
+	r := Vec3{s.Radius, s.Radius, s.Radius}
+	return AABB{
+		Min: s.Center.Sub(r),
+		Max: s.Center.Add(r),
+	}
 }

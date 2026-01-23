@@ -1,9 +1,16 @@
 package main
 
-import "math"
+import (
+	"math"
+	"math/rand"
+)
 
 type Vec3 struct {
 	X, Y, Z float64
+}
+
+func randFloat(min, max float64) float64 {
+	return min + rand.Float64()*(max-min)
 }
 
 func NewVec3(x, y, z float64) Vec3 {
@@ -23,6 +30,14 @@ func (v Vec3) Sub(u Vec3) Vec3 {
 		v.X - u.X,
 		v.Y - u.Y,
 		v.Z - u.Z,
+	}
+}
+
+func (v Vec3) Mul(u Vec3) Vec3 {
+	return Vec3{
+		v.X * u.X,
+		v.Y * u.Y,
+		v.Z * u.Z,
 	}
 }
 
@@ -61,4 +76,45 @@ func (v Vec3) Length() float64 {
 // don't normalize a zero vector
 func (v Vec3) Normalize() Vec3 {
 	return v.DivScalar((v.Length()))
+}
+
+func RandomInUnitSphere() Vec3 {
+	for {
+		p := NewVec3(
+			randFloat(-1, 1),
+			randFloat(-1, 1),
+			randFloat(-1, 1),
+		)
+		if p.LengthSquared() < 1 {
+			return p
+		}
+	}
+}
+
+func RandomUnitVector() Vec3 {
+	return RandomInUnitSphere().Normalize()
+}
+
+func Reflect(v, n Vec3) Vec3 {
+	return v.Sub(n.MulScalar(2 * v.Dot(n)))
+}
+
+func Refract(uv, n Vec3, etaiOverEtat float64) Vec3 {
+	cosTheta := math.Min(uv.MulScalar(-1).Dot(n), 1.0)
+	rOutPerp := uv.Add(n.MulScalar(cosTheta)).MulScalar(etaiOverEtat)
+	rOutParallel := n.MulScalar(-math.Sqrt(math.Abs(1.0 - rOutPerp.LengthSquared())))
+	return rOutPerp.Add(rOutParallel)
+}
+
+func (v Vec3) Axis(i int) float64 {
+	switch i {
+	case 0:
+		return v.X
+	case 1:
+		return v.Y
+	case 2:
+		return v.Z
+	default:
+		panic("Axis index out of range")
+	}
 }
