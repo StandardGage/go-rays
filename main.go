@@ -19,8 +19,12 @@ func main() {
 	// Materials
 	ground := material.Lambertian{Albedo: vec3.New(0.8, 0.8, 0.0)}
 	center := material.Lambertian{Albedo: vec3.New(0.1, 0.2, 0.5)}
-	metal := material.Metal{Albedo: vec3.New(0.8, 0.6, 0.2), Fuzz: 0.1}
-	dielectric := material.Dielectric{RefIdx: 2}
+	// metal := material.Metal{Albedo: vec3.New(0.8, 0.6, 0.2), Fuzz: 0.1}
+	// dielectric := material.Dielectric{RefIdx: 2}
+
+	model, _ := render.LoadOBJModel("models/Car.obj", center)
+
+	tris := model.Instance(vec3.New(0, 0, -1), vec3.New(0.3, 0.3, 0.3))
 
 	// Scene (flat list)
 	objects := []core.Hittable{
@@ -29,21 +33,19 @@ func main() {
 			Normal:   vec3.New(0, 1, 0),
 			Material: ground,
 		},
-		scene.Sphere{
-			Center:   vec3.New(-1, 0, -1),
-			Radius:   0.5,
-			Material: dielectric,
-		},
-		scene.Sphere{
-			Center:   vec3.New(0, 0, -1),
-			Radius:   0.5,
-			Material: center,
-		},
-		scene.Sphere{
-			Center:   vec3.New(1, 0, -1),
-			Radius:   0.5,
-			Material: metal,
-		},
+		// scene.Sphere{
+		// 	Center:   vec3.New(-1, 0, -1),
+		// 	Radius:   0.5,
+		// 	Material: dielectric,
+		// },
+		// scene.Sphere{
+		// 	Center:   vec3.New(1, 0, -1),
+		// 	Radius:   0.5,
+		// 	Material: metal,
+		// },
+	}
+	for _, tri := range tris {
+		objects = append(objects, &tri)
 	}
 
 	// Build BVH
