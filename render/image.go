@@ -2,11 +2,9 @@ package render
 
 import (
 	"fmt"
-	"gorays/vec3"
+	"gorays/color"
 	"io"
 )
-
-type Color = vec3.Vec3
 
 func clamp(x, min, max float64) float64 {
 	if x < min {
@@ -18,7 +16,7 @@ func clamp(x, min, max float64) float64 {
 	return x
 }
 
-func WritePPM(w io.Writer, pixels []Color, width, height int) error {
+func WritePPM(w io.Writer, pixels []color.Color, width, height int) error {
 	_, err := fmt.Fprintf(w, "P3\n%d %d\n255\n", width, height)
 	if err != nil {
 		return err

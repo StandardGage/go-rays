@@ -12,19 +12,30 @@ type Camera struct {
 	LowerLeftCorner vec3.Vec3
 }
 
-func NewCamera(aspectRatio, verticalFOV float64) Camera {
-	theta := verticalFOV * math.Pi / 180.0
-	halfHeight := math.Tan(theta / 2)
-	halfWidth := aspectRatio * halfHeight
-	focalLength := 0.5
+func NewCamera(
+	lookFrom vec3.Vec3,
+	lookAt vec3.Vec3,
+	vUp vec3.Vec3,
+	vfov float64,
+	aspectRatio float64,
+) Camera {
+	theta := vfov * math.Pi / 180.0
+	h := math.Tan(theta / 2)
+	viewportHeight := 2.0 * h
+	viewportWidth := aspectRatio * viewportHeight
 
-	origin := vec3.New(0, 0, 0)
-	horizontal := vec3.New(2*halfWidth, 0, 0)
-	vertical := vec3.New(0, 2*halfHeight, 0)
+	w := lookFrom.Sub(lookAt).Normalize()
+	u := vUp.Cross(w).Normalize()
+	v := w.Cross(u)
+
+	origin := lookFrom
+	horizontal := u.MulScalar(viewportWidth)
+	vertical := v.MulScalar(viewportHeight)
+
 	lowerLeftCorner := origin.
 		Sub(horizontal.DivScalar(2)).
 		Sub(vertical.DivScalar(2)).
-		Sub(vec3.New(0, 0, focalLength))
+		Sub(w)
 
 	return Camera{
 		Origin:          origin,
@@ -33,6 +44,7 @@ func NewCamera(aspectRatio, verticalFOV float64) Camera {
 		LowerLeftCorner: lowerLeftCorner,
 	}
 }
+
 
 func (c Camera) GetRay(u, v float64) Ray {
 	direction := c.LowerLeftCorner.

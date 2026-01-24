@@ -1,6 +1,7 @@
 package main
 
 import (
+	"gorays/color"
 	"gorays/core"
 	"gorays/material"
 	"gorays/render"
@@ -15,41 +16,69 @@ func main() {
 	imageWidth := 400
 	imageHeight := 225
 	aspectRatio := float64(imageWidth) / float64(imageHeight)
-	camera := core.NewCamera(aspectRatio, 90)
+	camera := core.NewCamera(
+		vec3.New(278, 278, -800),
+		vec3.New(278, 278, 0),
+		vec3.New(0, 1, 0),
+		40,
+		aspectRatio,
+	)
 	// Materials
-	ground := material.Lambertian{Albedo: vec3.New(0.8, 0.8, 0.0)}
-	center := material.Lambertian{Albedo: vec3.New(0.1, 0.2, 0.5)}
-	// metal := material.Metal{Albedo: vec3.New(0.8, 0.6, 0.2), Fuzz: 0.1}
-	// dielectric := material.Dielectric{RefIdx: 2}
+	red := material.Lambertian{Albedo: color.New(0.65, 0.05, 0.05)}
+	white := material.Lambertian{Albedo: color.New(0.73, 0.73, 0.73)}
+	green := material.Lambertian{Albedo: color.New(0.12, 0.45, 0.15)}
+	light := material.DiffuseLight{EmitColor: color.New(10, 10, 10)}
 
-	model, _ := render.LoadOBJModel("models/Car.obj", center)
-
-	tris := model.Instance(vec3.New(0, 0, -1), vec3.New(0.3, 0.3, 0.3))
-
-	// Scene (flat list)
 	objects := []core.Hittable{
-		scene.Plane{
-			Point:    vec3.New(0, -0.5, 0),
-			Normal:   vec3.New(0, 1, 0),
-			Material: ground,
+		scene.Sphere {
+			Center:   vec3.New(190, 90, 190),
+			Radius:   90,
+			Material: white,
 		},
-		// scene.Sphere{
-		// 	Center:   vec3.New(-1, 0, -1),
-		// 	Radius:   0.5,
-		// 	Material: dielectric,
-		// },
-		// scene.Sphere{
-		// 	Center:   vec3.New(1, 0, -1),
-		// 	Radius:   0.5,
-		// 	Material: metal,
-		// },
-	}
-	for _, tri := range tris {
-		objects = append(objects, &tri)
+		scene.Rect{ // light
+			Origin:   vec3.New(200, 554, 0),
+			Edge1:    vec3.New(130, 0, 0),
+			Edge2:    vec3.New(0, 0, 105),
+			Material: light,
+		},
+		scene.Rect{ // cieling (white)
+			Origin:   vec3.New(0, 555, 0),
+			Edge1:    vec3.New(555, 0, 0),
+			Edge2:    vec3.New(0, 0, 555),
+			Material: white,
+		},
+		scene.Rect{ // floor (white)
+			Origin:   vec3.New(0, 0, 0),
+			Edge1:    vec3.New(555, 0, 0),
+			Edge2:    vec3.New(0, 0, 555),
+			Material: white,
+		},
+		scene.Rect{ // left wall (green)
+			Origin:   vec3.New(0, 0, 0),
+			Edge1:    vec3.New(0, 0, 555),
+			Edge2:    vec3.New(0, 555, 0),
+			Material: green,
+		},
+		scene.Rect{ // right wall (red)
+			Origin:   vec3.New(555, 0, 0),
+			Edge1:    vec3.New(0, 0, 555),
+			Edge2:    vec3.New(0, 555, 0),
+			Material: red,
+		},
+		scene.Rect{ // back wall (white)
+			Origin:   vec3.New(0, 0, 555),
+			Edge1:    vec3.New(555, 0, 0),
+			Edge2:    vec3.New(0, 555, 0),
+			Material: white,
+		},
 	}
 
-	// Build BVH
-	world := core.NewBVH(objects)
+	world := core.NewWorld(objects)
+
+	scene := scene.Scene{
+		World:       world,
+		Environment: scene.BlackEnvironment(),
+	}
 
 	renderer := render.Renderer{
 		Width:           imageWidth,
@@ -60,7 +89,7 @@ func main() {
 		NumWorkers:      runtime.NumCPU(),
 	}
 
-	pixels := renderer.Render(camera, world)
+	pixels := renderer.Render(camera, scene)
 
 	render.WritePPM(os.Stdout, pixels, imageWidth, imageHeight)
 

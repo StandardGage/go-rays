@@ -2,7 +2,9 @@ package render
 
 import (
 	"fmt"
+	"gorays/color"
 	"gorays/core"
+	"gorays/scene"
 	"gorays/vec3"
 	"math"
 	"math/rand"
@@ -26,8 +28,8 @@ type Renderer struct {
 }
 
 // Render renders the scene using multiple workers and tiles
-func (r Renderer) Render(camera core.Camera, world core.Hittable) []Color {
-	pixels := make([]Color, r.Width*r.Height)
+func (r Renderer) Render(camera core.Camera, scene scene.Scene) []color.Color {
+	pixels := make([]color.Color, r.Width*r.Height)
 
 	tiles := r.makeTiles()
 	jobs := make(chan Tile)
@@ -44,7 +46,7 @@ func (r Renderer) Render(camera core.Camera, world core.Hittable) []Color {
 			rng := rand.New(rand.NewSource(time.Now().UnixNano() + int64(workerId)))
 
 			for tile := range jobs {
-				r.renderTile(pixels, camera, world, tile, rng)
+				r.renderTile(pixels, camera, scene, tile, rng)
 				atomic.AddUint32(&completed, 1)
 			}
 		}(w)
@@ -78,9 +80,9 @@ func (r Renderer) Render(camera core.Camera, world core.Hittable) []Color {
 
 // renderTile renders a single tile of pixels
 func (r Renderer) renderTile(
-	pixels []Color,
+	pixels []color.Color,
 	camera core.Camera,
-	world core.Hittable,
+	scene scene.Scene,
 	tile Tile,
 	rng *rand.Rand,
 ) {
@@ -92,7 +94,7 @@ func (r Renderer) renderTile(
 				v := (float64(y) + rng.Float64()) / float64(r.Height-1)
 
 				ray := camera.GetRay(u, v)
-				col = col.Add(RayColor(ray, world, r.MaxDepth))
+				col = col.Add(RayColor(ray, scene, r.MaxDepth))
 			}
 
 			col = col.DivScalar(float64(r.SamplesPerPixel))

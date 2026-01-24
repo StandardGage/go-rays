@@ -74,3 +74,7 @@ func (n *BVHNode) Hit(r Ray, tMin, tMax float64, rec *HitRecord) bool {
 func (n *BVHNode) BoundingBox() AABB {
 	return n.Box
 }
+
+func NewWorld(objects []Hittable) Hittable {
+	return NewBVH(objects)
+}
