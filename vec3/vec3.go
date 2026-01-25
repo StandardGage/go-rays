@@ -122,3 +122,40 @@ func (v Vec3) Axis(i int) float64 {
 		panic("Axis index out of range")
 	}
 }
+
+func (v Vec3) RotateX(theta float64) Vec3 {
+	cos := math.Cos(theta)
+	sin := math.Sin(theta)
+	return New(
+		v.X,
+		cos*v.Y-sin*v.Z,
+		sin*v.Y+cos*v.Z,
+	)
+}
+
+func (v Vec3) RotateY(theta float64) Vec3 {
+	cos := math.Cos(theta)
+	sin := math.Sin(theta)
+	return New(
+		cos*v.X+sin*v.Z,
+		v.Y,
+		-cos*v.Z+sin*v.X,
+	)
+}
+
+func (v Vec3) RotateZ(theta float64) Vec3 {
+	cos := math.Cos(theta)
+	sin := math.Sin(theta)
+	return New(
+		cos*v.X-sin*v.Y,
+		sin*v.X+cos*v.Y,
+		v.Z,
+	)
+}
+
+func (v Vec3) Rotate(rotation Vec3) Vec3 {
+	v = v.RotateX(rotation.X)
+	v = v.RotateY(rotation.Y)
+	v = v.RotateZ(rotation.Z)
+	return v
+}

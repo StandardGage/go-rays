@@ -35,6 +35,7 @@ func (r Renderer) Render(camera core.Camera, scene scene.Scene) []color.Color {
 	jobs := make(chan Tile)
 	var completed uint32
 
+	fmt.Fprintf(os.Stderr, "Starting render with %d tiles using %d workers...\n", len(tiles), r.NumWorkers)
 	start := time.Now()
 
 	// Workers

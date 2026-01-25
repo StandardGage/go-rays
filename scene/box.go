@@ -8,12 +8,12 @@ import (
 type Box struct {
 	Origin   vec3.Vec3
 	Size     vec3.Vec3 // scale along X, Y, Z
+	Rotation vec3.Vec3 // Euler angles in radians
 	Material core.Material
-
-	Sides []Rect
+	Sides    []Rect
 }
 
-func NewBox(origin, size vec3.Vec3, material core.Material) *Box {
+func NewBox(origin, size vec3.Vec3, rotation vec3.Vec3, material core.Material) *Box {
 	min := origin
 	max := origin.Add(size)
 
@@ -66,10 +66,26 @@ func NewBox(origin, size vec3.Vec3, material core.Material) *Box {
 		},
 	}
 
+	center := origin.Add(size.MulScalar(0.5))
+
+	for i := range sides {
+		// Translate to origin
+		sides[i].Origin = sides[i].Origin.Sub(center)
+
+		// Rotate
+		sides[i].Origin = sides[i].Origin.Rotate(rotation)
+		sides[i].Edge1 = sides[i].Edge1.Rotate(rotation)
+		sides[i].Edge2 = sides[i].Edge2.Rotate(rotation)
+		// Translate back
+		sides[i].Origin = sides[i].Origin.Add(center)
+	}
+
 	return &Box{
-		Origin: origin,
-		Size:   size,
-		Sides:  sides,
+		Origin:   origin,
+		Size:     size,
+		Rotation: rotation,
+		Material: material,
+		Sides:    sides,
 	}
 }
 
