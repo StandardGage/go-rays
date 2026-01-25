@@ -13,7 +13,7 @@ import (
 
 func main() {
 	aspectRatio := 1.0
-	width := 220//1600
+	width := 220 //1600
 	height := int(float64(width) / aspectRatio)
 	camera := core.NewCamera(
 		vec3.New(278, 278, -800),
@@ -47,54 +47,48 @@ func main() {
 			Radius:   90,
 			Material: white,
 		},
-		scene.Rect{ // light
-			Origin:   vec3.New(200, 554, 0),
-			Edge1:    vec3.New(130, 0, 0),
-			Edge2:    vec3.New(0, 0, 105),
-			Material: light,
-		},
-		// Floor
-		scene.Rect{
-			Origin:   vec3.New(0, 0, -1000),
-			Edge1:    vec3.New(555, 0, 0),
-			Edge2:    vec3.New(0, 0, 1555), // z from -1000 → 555
-			Material: white,
-		},
-		// Ceiling
-		scene.Rect{
-			Origin:   vec3.New(0, 555, -1000),
-			Edge1:    vec3.New(555, 0, 0),
-			Edge2:    vec3.New(0, 0, 1555),
-			Material: white,
-		},
-		// Left wall
-		scene.Rect{
-			Origin:   vec3.New(0, 0, -1000),
-			Edge1:    vec3.New(0, 555, 0),
-			Edge2:    vec3.New(0, 0, 1555),
-			Material: green,
-		},
-		// Right wall
-		scene.Rect{
-			Origin:   vec3.New(555, 0, -1000),
-			Edge1:    vec3.New(0, 555, 0),
-			Edge2:    vec3.New(0, 0, 1555),
-			Material: red,
-		},
-		// Back wall (behind scene)
-		scene.Rect{
-			Origin:   vec3.New(0, 0, 555),
-			Edge1:    vec3.New(555, 0, 0),
-			Edge2:    vec3.New(0, 555, 0),
-			Material: white,
-		},
-		// Front wall (behind camera)
-		scene.Rect{
-			Origin:   vec3.New(0, 0, -1000),
-			Edge1:    vec3.New(555, 0, 0),
-			Edge2:    vec3.New(0, 555, 0),
-			Material: white,
-		},
+		scene.NewRect( // light
+			vec3.New(200, 554, 0),
+			vec3.New(130, 0, 0),
+			vec3.New(0, 0, 105),
+			light,
+		),
+		scene.NewRect( // floor
+			vec3.New(0, 0, -1000),
+			vec3.New(555, 0, 0),
+			vec3.New(0, 0, 1555),
+			white,
+		),
+		scene.NewRect( // ceiling
+			vec3.New(0, 555, -1000),
+			vec3.New(555, 0, 0),
+			vec3.New(0, 0, 1555),
+			white,
+		),
+		scene.NewRect( // left wall
+			vec3.New(0, 0, -1000),
+			vec3.New(0, 555, 0),
+			vec3.New(0, 0, 1555),
+			green,
+		),
+		scene.NewRect( // right wall
+			vec3.New(555, 0, -1000),
+			vec3.New(0, 555, 0),
+			vec3.New(0, 0, 1555),
+			red,
+		),
+		scene.NewRect( // back wall (behind scene)
+			vec3.New(0, 0, 555),
+			vec3.New(555, 0, 0),
+			vec3.New(0, 555, 0),
+			white,
+		),
+		scene.NewRect( // front wall (behind camera)
+			vec3.New(0, 0, -1000),
+			vec3.New(555, 0, 0),
+			vec3.New(0, 555, 0),
+			white,
+		),
 	}
 
 	world := core.NewWorld(objects)
@@ -109,7 +103,7 @@ func main() {
 		Height:          height,
 		SamplesPerPixel: 1000,
 		MaxDepth:        10,
-		TileSize:        64,
+		TileSize:        8,
 		NumWorkers:      runtime.NumCPU(),
 	}
 
