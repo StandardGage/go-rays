@@ -97,7 +97,7 @@ func (r Renderer) renderTile(
 					v := (float64(y) + (float64(j)+rng.Float64())/float64(n)) / float64(r.Height)
 
 					ray := camera.GetRay(u, v)
-					col = col.Add(RayColor(ray, scene, r.MaxDepth, rng))
+					col = col.Add(RayColorRR(ray, scene, r.MaxDepth, rng))
 				}
 			}
 			col = col.DivScalar(float64(n * n))

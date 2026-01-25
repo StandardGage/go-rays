@@ -11,6 +11,19 @@ type Plane struct {
 	Point    vec3.Vec3     // A point on the plane
 	Normal   vec3.Vec3     // Normal vector of the plane (should be normalized)
 	Material core.Material // Material of the plane
+	BBox     core.AABB     // Bounding box of the plane
+}
+
+func NewPlane(point, normal vec3.Vec3, material core.Material) *Plane {
+	infinity := 1e6
+	min := vec3.New(-infinity, -infinity, -infinity)
+	max := vec3.New(infinity, infinity, infinity)
+	return &Plane{
+		Point:    point,
+		Normal:   normal.Normalize(),
+		Material: material,
+		BBox:     core.AABB{Min: min, Max: max},
+	}
 }
 
 func (p Plane) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
@@ -39,8 +52,5 @@ func (p Plane) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 
 // BoundingBox with value receiver
 func (p Plane) BoundingBox() core.AABB {
-	infinity := 1e6
-	min := vec3.New(-infinity, -infinity, -infinity)
-	max := vec3.New(infinity, infinity, infinity)
-	return core.AABB{Min: min, Max: max}
+	return p.BBox
 }

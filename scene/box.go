@@ -11,6 +11,7 @@ type Box struct {
 	Rotation vec3.Vec3 // Euler angles in radians
 	Material core.Material
 	Sides    []Rect
+	BBox     core.AABB
 }
 
 func NewBox(origin, size vec3.Vec3, rotation vec3.Vec3, material core.Material) *Box {
@@ -86,6 +87,10 @@ func NewBox(origin, size vec3.Vec3, rotation vec3.Vec3, material core.Material) 
 		Rotation: rotation,
 		Material: material,
 		Sides:    sides,
+		BBox: core.AABB{
+			Min: min,
+			Max: max,
+		},
 	}
 }
 
@@ -107,8 +112,5 @@ func (b *Box) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 }
 
 func (b *Box) BoundingBox() core.AABB {
-	return core.AABB{
-		Min: b.Origin,
-		Max: b.Origin.Add(b.Size),
-	}
+	return b.BBox
 }

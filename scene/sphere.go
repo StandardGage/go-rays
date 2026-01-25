@@ -9,7 +9,18 @@ import (
 type Sphere struct {
 	Center   vec3.Vec3
 	Radius   float64
+	BBox     core.AABB
 	Material core.Material
+}
+
+func NewSphere(center vec3.Vec3, radius float64, material core.Material) *Sphere {
+	r := vec3.New(radius, radius, radius)
+	return &Sphere{
+		Center:   center,
+		Radius:   radius,
+		BBox:     core.AABB{Min: center.Sub(r), Max: center.Add(r)},
+		Material: material,
+	}
 }
 
 func (s Sphere) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
@@ -41,9 +52,5 @@ func (s Sphere) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 }
 
 func (s Sphere) BoundingBox() core.AABB {
-	r := vec3.New(s.Radius, s.Radius, s.Radius)
-	return core.AABB{
-		Min: s.Center.Sub(r),
-		Max: s.Center.Add(r),
-	}
+	return s.BBox
 }

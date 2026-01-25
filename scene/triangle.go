@@ -9,6 +9,30 @@ import (
 type Triangle struct {
 	V0, V1, V2 vec3.Vec3
 	Material   core.Material
+	BBox       core.AABB
+}
+
+func NewTriangle(v0, v1, v2 vec3.Vec3, material core.Material) Triangle {
+	min := vec3.New(
+		math.Min(v0.X, math.Min(v1.X, v2.X)),
+		math.Min(v0.Y, math.Min(v1.Y, v2.Y)),
+		math.Min(v0.Z, math.Min(v1.Z, v2.Z)),
+	)
+	max := vec3.New(
+		math.Max(v0.X, math.Max(v1.X, v2.X)),
+		math.Max(v0.Y, math.Max(v1.Y, v2.Y)),
+		math.Max(v0.Z, math.Max(v1.Z, v2.Z)),
+	)
+	return Triangle{
+		V0:       v0,
+		V1:       v1,
+		V2:       v2,
+		Material: material,
+		BBox: core.AABB{
+			Min: min,
+			Max: max,
+		},
+	}
 }
 
 func (t Triangle) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
@@ -49,18 +73,5 @@ func (t Triangle) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool 
 }
 
 func (t Triangle) BoundingBox() core.AABB {
-	min := vec3.New(
-		math.Min(t.V0.X, math.Min(t.V1.X, t.V2.X)),
-		math.Min(t.V0.Y, math.Min(t.V1.Y, t.V2.Y)),
-		math.Min(t.V0.Z, math.Min(t.V1.Z, t.V2.Z)),
-	)
-	max := vec3.New(
-		math.Max(t.V0.X, math.Max(t.V1.X, t.V2.X)),
-		math.Max(t.V0.Y, math.Max(t.V1.Y, t.V2.Y)),
-		math.Max(t.V0.Z, math.Max(t.V1.Z, t.V2.Z)),
-	)
-	return core.AABB{
-		Min: min,
-		Max: max,
-	}
+	return t.BBox
 }

@@ -37,16 +37,16 @@ func main() {
 			vec3.New(0, 15, 0),
 			dielectric,
 		),
-		scene.Sphere{
-			Center:   vec3.New(190, 420, 190),
-			Radius:   90,
-			Material: metal,
-		},
-		scene.Sphere{
-			Center:   vec3.New(190, 90, 190),
-			Radius:   90,
-			Material: white,
-		},
+		scene.NewSphere(
+			vec3.New(190, 420, 190),
+			90,
+			metal,
+		),
+		scene.NewSphere(
+			vec3.New(190, 90, 190),
+			90,
+			white,
+		),
 		scene.NewRect( // light
 			vec3.New(200, 554, 0),
 			vec3.New(130, 0, 0),
