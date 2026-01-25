@@ -88,16 +88,18 @@ func (r Renderer) renderTile(
 ) {
 	for y := tile.Y0; y < tile.Y1; y++ {
 		for x := tile.X0; x < tile.X1; x++ {
-			col := vec3.New(0, 0, 0)
-			for s := 0; s < r.SamplesPerPixel; s++ {
-				u := (float64(x) + rng.Float64()) / float64(r.Width-1)
-				v := (float64(y) + rng.Float64()) / float64(r.Height-1)
+			var col color.Color
+			n := int(math.Sqrt(float64(r.SamplesPerPixel)))
+			for i := 0; i < n; i++ {
+				for j := 0; j < n; j++ {
+					u := (float64(x) + (float64(i)+rng.Float64())/float64(n)) / float64(r.Width)
+					v := (float64(y) + (float64(j)+rng.Float64())/float64(n)) / float64(r.Height)
 
-				ray := camera.GetRay(u, v)
-				col = col.Add(RayColor(ray, scene, r.MaxDepth))
+					ray := camera.GetRay(u, v)
+					col = col.Add(RayColor(ray, scene, r.MaxDepth, rng))
+				}
 			}
-
-			col = col.DivScalar(float64(r.SamplesPerPixel))
+			col = col.DivScalar(float64(n * n))
 
 			// Gamma correction γ=2.0
 			col = vec3.New(

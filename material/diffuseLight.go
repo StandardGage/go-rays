@@ -3,6 +3,7 @@ package material
 import (
 	"gorays/color"
 	"gorays/core"
+	"math/rand"
 )
 
 type DiffuseLight struct {
@@ -12,6 +13,7 @@ type DiffuseLight struct {
 func (d DiffuseLight) Scatter(
 	rIn core.Ray,
 	rec core.HitRecord,
+	rng *rand.Rand,
 ) (color.Color, core.Ray, bool) {
 	return color.New(0, 0, 0), core.Ray{}, false
 }

@@ -4,6 +4,7 @@ import (
 	"gorays/color"
 	"gorays/core"
 	"gorays/render"
+	"math/rand"
 )
 
 type Lambertian struct {
@@ -13,9 +14,10 @@ type Lambertian struct {
 func (l Lambertian) Scatter(
 	rIn core.Ray,
 	rec core.HitRecord,
+	rng *rand.Rand,
 ) (color.Color, core.Ray, bool) {
 
-	scatterDir := render.RandomInHemisphere(rec.Normal)
+	scatterDir := render.RandomCosineHemisphere(rec.Normal, rng)
 
 	// Catch degenerate direction
 	if scatterDir.LengthSquared() < 1e-8 {

@@ -12,10 +12,9 @@ import (
 )
 
 func main() {
-
-	imageWidth := 400
-	imageHeight := 225
-	aspectRatio := float64(imageWidth) / float64(imageHeight)
+	aspectRatio := 16.0 / 9.0
+	width := 220
+	height := int(float64(width) / aspectRatio)
 	camera := core.NewCamera(
 		vec3.New(278, 278, -800),
 		vec3.New(278, 278, 0),
@@ -30,7 +29,13 @@ func main() {
 	light := material.DiffuseLight{EmitColor: color.New(10, 10, 10)}
 
 	objects := []core.Hittable{
-		scene.Sphere {
+		scene.NewBox(
+			vec3.New(350, 0, 350), // near green wall
+			vec3.New(120, 300, 120),
+			white,
+		),
+
+		scene.Sphere{
 			Center:   vec3.New(190, 90, 190),
 			Radius:   90,
 			Material: white,
@@ -81,16 +86,15 @@ func main() {
 	}
 
 	renderer := render.Renderer{
-		Width:           imageWidth,
-		Height:          imageHeight,
+		Width:           width,
+		Height:          height,
 		SamplesPerPixel: 1000,
-		MaxDepth:        50,
+		MaxDepth:        3,
 		TileSize:        16,
 		NumWorkers:      runtime.NumCPU(),
 	}
 
 	pixels := renderer.Render(camera, scene)
 
-	render.WritePPM(os.Stdout, pixels, imageWidth, imageHeight)
-
+	render.WritePPM(os.Stdout, pixels, width, height)
 }

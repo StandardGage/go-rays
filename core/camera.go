@@ -7,20 +7,22 @@ import (
 
 type Camera struct {
 	Origin          vec3.Vec3
+	LowerLeftCorner vec3.Vec3
 	Horizontal      vec3.Vec3
 	Vertical        vec3.Vec3
-	LowerLeftCorner vec3.Vec3
 }
 
 func NewCamera(
 	lookFrom vec3.Vec3,
 	lookAt vec3.Vec3,
 	vUp vec3.Vec3,
-	vfov float64,
+	vfov float64,      // vertical field of view (degrees)
 	aspectRatio float64,
 ) Camera {
+
 	theta := vfov * math.Pi / 180.0
 	h := math.Tan(theta / 2)
+
 	viewportHeight := 2.0 * h
 	viewportWidth := aspectRatio * viewportHeight
 
@@ -33,24 +35,23 @@ func NewCamera(
 	vertical := v.MulScalar(viewportHeight)
 
 	lowerLeftCorner := origin.
-		Sub(horizontal.DivScalar(2)).
-		Sub(vertical.DivScalar(2)).
+		Sub(horizontal.MulScalar(0.5)).
+		Sub(vertical.MulScalar(0.5)).
 		Sub(w)
 
 	return Camera{
 		Origin:          origin,
+		LowerLeftCorner: lowerLeftCorner,
 		Horizontal:      horizontal,
 		Vertical:        vertical,
-		LowerLeftCorner: lowerLeftCorner,
 	}
 }
 
-
 func (c Camera) GetRay(u, v float64) Ray {
-	direction := c.LowerLeftCorner.
+	dir := c.LowerLeftCorner.
 		Add(c.Horizontal.MulScalar(u)).
 		Add(c.Vertical.MulScalar(v)).
 		Sub(c.Origin)
 
-	return NewRay(c.Origin, direction)
+	return NewRay(c.Origin, dir)
 }

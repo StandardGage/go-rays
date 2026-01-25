@@ -4,6 +4,7 @@ import (
 	"gorays/color"
 	"gorays/core"
 	"gorays/vec3"
+	"math/rand"
 )
 
 type Metal struct {
@@ -14,6 +15,7 @@ type Metal struct {
 func (m Metal) Scatter(
 	rIn core.Ray,
 	rec core.HitRecord,
+	rng *rand.Rand,
 ) (color.Color, core.Ray, bool) {
 
 	reflected := vec3.Reflect(rIn.Direction.Normalize(), rec.Normal)

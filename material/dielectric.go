@@ -22,6 +22,7 @@ func reflectance(cosine, refIdx float64) float64 {
 func (d Dielectric) Scatter(
 	rIn core.Ray,
 	rec core.HitRecord,
+	rng *rand.Rand,
 ) (color.Color, core.Ray, bool) {
 
 	attenuation := color.New(1.0, 1.0, 1.0)
