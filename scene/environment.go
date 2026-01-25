@@ -8,6 +8,7 @@ import (
 type Scene struct {
 	World       core.Hittable
 	Environment Environment
+	Lights      []Rect
 }
 
 type Environment interface {

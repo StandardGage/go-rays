@@ -4,10 +4,13 @@ import (
 	"gorays/color"
 	"gorays/core"
 	"gorays/render"
+	"gorays/vec3"
+	"math"
 	"math/rand"
 )
 
 type Lambertian struct {
+	BaseMaterial
 	Albedo color.Color
 }
 
@@ -28,6 +31,26 @@ func (l Lambertian) Scatter(
 	return l.Albedo, scattered, true
 }
 
-func (l Lambertian) Emitted(rec core.HitRecord) color.Color {
-	return color.New(0, 0, 0)
+func (l Lambertian) IsDelta() bool {
+	return false
+}
+
+func (l Lambertian) BRDF(
+	rIn core.Ray,
+	rec core.HitRecord,
+	outDir vec3.Vec3,
+) color.Color {
+	return l.Albedo.DivScalar(math.Pi)
+}
+
+func (l Lambertian) PDF(
+	rIn core.Ray,
+	rec core.HitRecord,
+	outDir vec3.Vec3,
+) float64 {
+	cosTheta := rec.Normal.Dot(outDir)
+	if cosTheta <= 0 {
+		return 0
+	}
+	return cosTheta / math.Pi
 }

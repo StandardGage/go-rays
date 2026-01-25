@@ -8,6 +8,7 @@ import (
 )
 
 type Metal struct {
+	BaseMaterial
 	Albedo color.Color
 	Fuzz   float64 // how blurry the reflection is
 }
@@ -27,6 +28,6 @@ func (m Metal) Scatter(
 	return m.Albedo, scattered, ok
 }
 
-func (m Metal) Emitted(rec core.HitRecord) color.Color {
-	return color.New(0, 0, 0)
+func (m Metal) IsDelta() bool {
+	return false
 }

@@ -13,7 +13,7 @@ import (
 
 func main() {
 	aspectRatio := 1.0
-	width := 220 //1600
+	width := 440 //1600
 	height := int(float64(width) / aspectRatio)
 	camera := core.NewCamera(
 		vec3.New(278, 278, -800),
@@ -91,17 +91,27 @@ func main() {
 		),
 	}
 
+	var lights []scene.Rect
+	for _, obj := range objects {
+		if r, ok := obj.(scene.Rect); ok {
+			if r.Material.IsEmissive() {
+				lights = append(lights, r)
+			}
+		}
+	}
+
 	world := core.NewWorld(objects)
 
 	scene := scene.Scene{
 		World:       world,
 		Environment: scene.BlackEnvironment(),
+		Lights:      lights,
 	}
 
 	renderer := render.Renderer{
 		Width:           width,
 		Height:          height,
-		SamplesPerPixel: 1000,
+		SamplesPerPixel: 200,
 		MaxDepth:        10,
 		TileSize:        8,
 		NumWorkers:      runtime.NumCPU(),

@@ -9,6 +9,7 @@ import (
 )
 
 type Dielectric struct {
+	BaseMaterial
 	RefIdx float64 // Index of Refraction
 }
 
@@ -52,6 +53,6 @@ func (d Dielectric) Scatter(
 	return attenuation, scattered, true
 }
 
-func (d Dielectric) Emitted(rec core.HitRecord) color.Color {
-	return color.New(0, 0, 0)
+func (d Dielectric) IsDelta() bool {
+	return true
 }

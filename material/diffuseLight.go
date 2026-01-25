@@ -7,7 +7,12 @@ import (
 )
 
 type DiffuseLight struct {
+	BaseMaterial
 	EmitColor color.Color
+}
+
+func (DiffuseLight) IsEmissive() bool {
+	return true
 }
 
 func (d DiffuseLight) Scatter(
@@ -18,6 +23,10 @@ func (d DiffuseLight) Scatter(
 	return color.New(0, 0, 0), core.Ray{}, false
 }
 
-func (d DiffuseLight) Emitted(rec core.HitRecord) color.Color {
+func (d DiffuseLight) Emission(rec core.HitRecord) color.Color {
 	return d.EmitColor
+}
+
+func (d DiffuseLight) IsDelta() bool {
+	return false
 }

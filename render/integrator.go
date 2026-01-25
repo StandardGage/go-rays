@@ -23,7 +23,7 @@ func RayColor(r core.Ray, scene scene.Scene, depth int, rng *rand.Rand) color.Co
 	}
 
 	// Safe: we only reach here if we hit something
-	emitted := rec.Material.Emitted(rec)
+	emitted := rec.Material.Emission(rec)
 
 	atten, scattered, ok := rec.Material.Scatter(r, rec, rng)
 	if !ok {
@@ -37,33 +37,70 @@ func RayColor(r core.Ray, scene scene.Scene, depth int, rng *rand.Rand) color.Co
 }
 
 // RayColorRR computes color with Russian roulette termination
-func RayColorRR(r core.Ray, scene scene.Scene, depth int, rng *rand.Rand) color.Color {
-	if depth <= 0 {
-		return color.New(0, 0, 0)
+func RayColorRR(r core.Ray, scene scene.Scene, maxDepth int, rng *rand.Rand) color.Color {
+	L := color.New(0, 0, 0)
+	throughput := color.New(1, 1, 1)
+	ray := r
+
+	for bounce := 0; bounce < maxDepth; bounce++ {
+		var rec core.HitRecord
+		if !scene.World.Hit(ray, 0.001, math.Inf(1), &rec) {
+			L = L.Add(throughput.Mul(scene.Environment.EmitColor(ray)))
+			break
+		}
+
+		// Add emission at hit
+		if rec.Material.IsEmissive() {
+			L = L.Add(throughput.Mul(rec.Material.Emission(rec)))
+			break
+		}
+
+		// Next Event Estimation (for non-delta)
+		if !rec.Material.IsDelta() && len(scene.Lights) > 0 {
+			lightIndex := rng.Intn(len(scene.Lights))
+			light := scene.Lights[lightIndex]
+			lightPickPdf := 1.0 / float64(len(scene.Lights))
+
+			dir, pdfLight, Le, ok := SampleRectLight(rec, light, scene.World, rng)
+			if !ok || pdfLight <= 0 {
+				goto skipNEE
+			}
+
+			f := rec.Material.BRDF(ray, rec, dir)
+			pdfBsdf := rec.Material.PDF(ray, rec, dir)
+
+			cosTheta := rec.Normal.Dot(dir)
+			if cosTheta > 0 {
+				w := pdfLight / (pdfLight + pdfBsdf)
+				L = L.Add(
+					throughput.
+						Mul(f).
+						Mul(Le).
+						MulScalar(cosTheta * w / (pdfLight * lightPickPdf)),
+				)
+			}
+		}
+
+	skipNEE:
+		atten, scattered, ok := rec.Material.Scatter(ray, rec, rng)
+		if !ok {
+			break
+		}
+
+		throughput = throughput.Mul(atten)
+
+		// Russian roulette
+		p := math.Max(throughput.X, math.Max(throughput.Y, throughput.Z))
+		p = math.Min(p, 0.93)
+		if bounce > 3 && rng.Float64() > p {
+			break
+		}
+		throughput = throughput.DivScalar(p)
+
+		ray = scattered
 	}
 
-	var rec core.HitRecord
-	if !scene.World.Hit(r, 0.001, math.Inf(1), &rec) {
-		return scene.Environment.EmitColor(r)
-	}
-
-	emitted := rec.Material.Emitted(rec)
-
-	atten, scattered, ok := rec.Material.Scatter(r, rec, rng)
-	if !ok {
-		return emitted
-	}
-
-	p := math.Max(atten.X, math.Max(atten.Y, atten.Z))
-	if depth > 5 && rand.Float64() > p {
-		return emitted
-	}
-
-	return emitted.Add(
-		atten.
-			Mul(RayColorRR(scattered, scene, depth-1, rng)).
-			DivScalar(p),
-	)
+	return L
 }
 
 // RandomInHemisphere returns a random unit vector in the hemisphere of a normal
@@ -85,7 +122,6 @@ func RandomCosineDirection(rng *rand.Rand) vec3.Vec3 {
 
 	return vec3.New(x, y, z)
 }
-
 
 func OrthonormalBasis(n vec3.Vec3) (u, v, w vec3.Vec3) {
 	w = n
