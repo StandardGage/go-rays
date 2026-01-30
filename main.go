@@ -13,7 +13,7 @@ import (
 
 func main() {
 	aspectRatio := 1.0
-	width := 440 //1600
+	width := 1600 //1600
 	height := int(float64(width) / aspectRatio)
 	camera := core.NewCamera(
 		vec3.New(278, 278, -800),
@@ -111,8 +111,9 @@ func main() {
 	renderer := render.Renderer{
 		Width:           width,
 		Height:          height,
-		SamplesPerPixel: 200,
+		SamplesPerPixel: 5000,
 		MaxDepth:        10,
+		MaxLightDepth:   1,
 		TileSize:        8,
 		NumWorkers:      runtime.NumCPU(),
 	}

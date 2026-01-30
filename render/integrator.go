@@ -37,7 +37,7 @@ func RayColor(r core.Ray, scene scene.Scene, depth int, rng *rand.Rand) color.Co
 }
 
 // RayColorRR computes color with Russian roulette termination
-func RayColorRR(r core.Ray, scene scene.Scene, maxDepth int, rng *rand.Rand) color.Color {
+func RayColorRR(r core.Ray, scene scene.Scene, maxDepth, maxLightDepth int, rng *rand.Rand) color.Color {
 	L := color.New(0, 0, 0)
 	throughput := color.New(1, 1, 1)
 	ray := r
@@ -49,39 +49,43 @@ func RayColorRR(r core.Ray, scene scene.Scene, maxDepth int, rng *rand.Rand) col
 			break
 		}
 
-		// Add emission at hit
+		// Add emission if hitting a light
 		if rec.Material.IsEmissive() {
 			L = L.Add(throughput.Mul(rec.Material.Emission(rec)))
 			break
 		}
 
-		// Next Event Estimation (for non-delta)
+		// Next Event Estimation for non-delta materials
 		if !rec.Material.IsDelta() && len(scene.Lights) > 0 {
+			// Randomly pick one light per bounce
 			lightIndex := rng.Intn(len(scene.Lights))
 			light := scene.Lights[lightIndex]
 			lightPickPdf := 1.0 / float64(len(scene.Lights))
 
-			dir, pdfLight, Le, ok := SampleRectLight(rec, light, scene.World, rng)
-			if !ok || pdfLight <= 0 {
-				goto skipNEE
-			}
+			nSamples := maxLightDepth // number of samples for this light
+			for s := 0; s < nSamples; s++ {
+				dir, pdfLight, Le, ok := SampleRectLight(rec, light, scene.World, rng)
+				if !ok || pdfLight <= 0 {
+					continue
+				}
 
-			f := rec.Material.BRDF(ray, rec, dir)
-			pdfBsdf := rec.Material.PDF(ray, rec, dir)
+				f := rec.Material.BRDF(ray, rec, dir)
+				pdfBsdf := rec.Material.PDF(ray, rec, dir)
 
-			cosTheta := rec.Normal.Dot(dir)
-			if cosTheta > 0 {
-				w := pdfLight / (pdfLight + pdfBsdf)
-				L = L.Add(
-					throughput.
-						Mul(f).
-						Mul(Le).
-						MulScalar(cosTheta * w / (pdfLight * lightPickPdf)),
-				)
+				cosTheta := rec.Normal.Dot(dir)
+				if cosTheta > 0 {
+					w := pdfLight / (pdfLight + pdfBsdf) // balance heuristic
+					L = L.Add(
+						throughput.
+							Mul(f).
+							Mul(Le).
+							MulScalar(cosTheta * w / (pdfLight * lightPickPdf * float64(nSamples))),
+					)
+				}
 			}
 		}
 
-	skipNEE:
+		// Scatter ray
 		atten, scattered, ok := rec.Material.Scatter(ray, rec, rng)
 		if !ok {
 			break
@@ -89,7 +93,7 @@ func RayColorRR(r core.Ray, scene scene.Scene, maxDepth int, rng *rand.Rand) col
 
 		throughput = throughput.Mul(atten)
 
-		// Russian roulette
+		// Russian roulette termination
 		p := math.Max(throughput.X, math.Max(throughput.Y, throughput.Z))
 		p = math.Min(p, 0.93)
 		if bounce > 3 && rng.Float64() > p {

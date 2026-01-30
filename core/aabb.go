@@ -1,6 +1,9 @@
 package core
 
-import "gorays/vec3"
+import (
+	"gorays/vec3"
+	"math"
+)
 
 // Axis-Aligned Bounding Box
 type AABB struct {
@@ -46,4 +49,19 @@ func (box AABB) Hit(r Ray, tMin, tMax float64) bool {
 		}
 	}
 	return true
+}
+
+func (a AABB) Union(b AABB) AABB {
+	return AABB{
+		Min: vec3.New(
+			math.Min(a.Min.X, b.Min.X),
+			math.Min(a.Min.Y, b.Min.Y),
+			math.Min(a.Min.Z, b.Min.Z),
+		),
+		Max: vec3.New(
+			math.Max(a.Max.X, b.Max.X),
+			math.Max(a.Max.Y, b.Max.Y),
+			math.Max(a.Max.Z, b.Max.Z),
+		),
+	}
 }

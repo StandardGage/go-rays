@@ -23,48 +23,23 @@ func NewBox(origin, size vec3.Vec3, rotation vec3.Vec3, material core.Material) 
 	z := vec3.New(0, 0, max.Z-min.Z)
 
 	sides := []Rect{
-		// front +Z
-		NewRect(
-			vec3.New(min.X, min.Y, max.Z),
-			x,
-			y,
-			material,
-		),
-		// back (-Z)
-		NewRect(
-			vec3.New(max.X, min.Y, min.Z),
-			x.MulScalar(-1),
-			y,
-			material,
-		),
-		// right (+X)
-		NewRect(
-			vec3.New(max.X, min.Y, max.Z),
-			z.MulScalar(-1),
-			y,
-			material,
-		),
-		// left (-X)
-		NewRect(
-			vec3.New(max.X, min.Y, max.Z),
-			z.MulScalar(-1),
-			y,
-			material,
-		),
-		// top (+Y)
-		NewRect(
-			vec3.New(max.X, min.Y, max.Z),
-			z.MulScalar(-1),
-			y,
-			material,
-		),
-		// bottom (-Y)
-		NewRect(
-			vec3.New(min.X, min.Y, min.Z),
-			z,
-			y,
-			material,
-		),
+		// +Z (front)
+		NewRect(vec3.New(min.X, min.Y, max.Z), x, y, material),
+
+		// -Z (back)
+		NewRect(vec3.New(max.X, min.Y, min.Z), x.MulScalar(-1), y, material),
+
+		// +X (right)
+		NewRect(vec3.New(max.X, min.Y, min.Z), z, y, material),
+
+		// -X (left)
+		NewRect(vec3.New(min.X, min.Y, max.Z), z.MulScalar(-1), y, material),
+
+		// +Y (top)
+		NewRect(vec3.New(min.X, max.Y, min.Z), x, z, material),
+
+		// -Y (bottom)
+		NewRect(vec3.New(min.X, min.Y, max.Z), x, z.MulScalar(-1), material),
 	}
 
 	center := origin.Add(size.MulScalar(0.5))
@@ -79,6 +54,12 @@ func NewBox(origin, size vec3.Vec3, rotation vec3.Vec3, material core.Material) 
 		sides[i].Edge2 = sides[i].Edge2.Rotate(rotation)
 		// Translate back
 		sides[i].Origin = sides[i].Origin.Add(center)
+		sides[i].Normal = sides[i].Edge1.Cross(sides[i].Edge2).Normalize()
+	}
+
+	bbox := sides[0].BBox
+	for i := 1; i < len(sides); i++ {
+		bbox = bbox.Union(sides[i].BBox)
 	}
 
 	return &Box{
