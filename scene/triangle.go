@@ -69,6 +69,7 @@ func (t Triangle) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool 
 	outwardNormal := e1.Cross(e2).Normalize()
 	rec.SetFaceNormal(r, outwardNormal)
 	rec.Material = t.Material
+	rec.Object = t
 	return true
 }
 

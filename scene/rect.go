@@ -81,6 +81,7 @@ func (r Rect) Hit(ray core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 	rec.Point = p
 	rec.SetFaceNormal(ray, r.Normal)
 	rec.Material = r.Material
+	rec.Object = r
 	return true
 }
 

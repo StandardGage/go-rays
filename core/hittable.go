@@ -10,6 +10,7 @@ type HitRecord struct {
 	Normal    vec3.Vec3
 	FrontFace bool
 	Material  Material
+	Object    Hittable
 }
 
 func (h *HitRecord) SetFaceNormal(r Ray, outwardNormal vec3.Vec3) {

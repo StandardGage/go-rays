@@ -47,6 +47,7 @@ func (p Plane) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 	rec.Point = hitPoint
 	rec.Normal = normal
 	rec.Material = p.Material
+	rec.Object = p
 	return true
 }
 

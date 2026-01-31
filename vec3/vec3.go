@@ -104,9 +104,6 @@ func Refract(uv, n Vec3, etaiOverEtat float64) Vec3 {
 	rOutPerp := uv.Add(n.MulScalar(cosTheta)).MulScalar(etaiOverEtat)
 	rOutParallel := n.MulScalar(-math.Sqrt(math.Abs(1.0 - rOutPerp.LengthSquared())))
 
-	// Debug log
-	// fmt.Fprintf(os.Stderr, "Refract: uv=%v n=%v eta=%v cosTheta=%v rOutPerp=%v rOutParallel=%v\n",
-	// 	uv, n, etaiOverEtat, cosTheta, rOutPerp, rOutParallel)
 	return rOutPerp.Add(rOutParallel)
 }
 
@@ -139,7 +136,7 @@ func (v Vec3) RotateY(theta float64) Vec3 {
 	return New(
 		cos*v.X+sin*v.Z,
 		v.Y,
-		-cos*v.Z+sin*v.X,
+		-sin*v.Z+cos*v.X, // FIXED: was -cos*v.Z+sin*v.X
 	)
 }
 

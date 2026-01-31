@@ -29,5 +29,5 @@ func (m Metal) Scatter(
 }
 
 func (m Metal) IsDelta() bool {
-	return false
+	return true
 }

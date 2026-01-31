@@ -48,6 +48,7 @@ func (s Sphere) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 	outwardNormal := rec.Point.Sub(s.Center).DivScalar(s.Radius)
 	rec.SetFaceNormal(r, outwardNormal)
 	rec.Material = s.Material
+	rec.Object = s
 	return true
 }
 

@@ -36,70 +36,136 @@ func RayColor(r core.Ray, scene scene.Scene, depth int, rng *rand.Rand) color.Co
 	)
 }
 
-// RayColorRR computes color with Russian roulette termination
+// RayColorRR computes color with Russian roulette termination and MIS
 func RayColorRR(r core.Ray, scene scene.Scene, maxDepth, maxLightDepth int, rng *rand.Rand) color.Color {
+
 	L := color.New(0, 0, 0)
 	throughput := color.New(1, 1, 1)
 	ray := r
 
 	for bounce := 0; bounce < maxDepth; bounce++ {
+
 		var rec core.HitRecord
 		if !scene.World.Hit(ray, 0.001, math.Inf(1), &rec) {
+			// Ray escaped - add environment contribution
 			L = L.Add(throughput.Mul(scene.Environment.EmitColor(ray)))
 			break
 		}
 
-		// Add emission if hitting a light
+		// If we hit a light directly, add its emission and stop
+		// (This handles camera rays and specular bounces hitting lights)
 		if rec.Material.IsEmissive() {
 			L = L.Add(throughput.Mul(rec.Material.Emission(rec)))
 			break
 		}
 
-		// Next Event Estimation for non-delta materials
+		// Next Event Estimation (NEE) - Direct lighting for non-delta materials
 		if !rec.Material.IsDelta() && len(scene.Lights) > 0 {
-			// Randomly pick one light per bounce
+			// Randomly pick one light
 			lightIndex := rng.Intn(len(scene.Lights))
 			light := scene.Lights[lightIndex]
 			lightPickPdf := 1.0 / float64(len(scene.Lights))
 
-			nSamples := maxLightDepth // number of samples for this light
-			for s := 0; s < nSamples; s++ {
-				dir, pdfLight, Le, ok := SampleRectLight(rec, light, scene.World, rng)
-				if !ok || pdfLight <= 0 {
-					continue
-				}
+			// Sample the light
+			wi, pdfLight, Le, ok := SampleRectLightSolidAngle(
+				rec,
+				light,
+				scene.World,
+				rng,
+			)
+			if ok && pdfLight > 0 {
+				f := rec.Material.BRDF(ray, rec, wi)
+				cosTheta := rec.Normal.Dot(wi)
 
-				f := rec.Material.BRDF(ray, rec, dir)
-				pdfBsdf := rec.Material.PDF(ray, rec, dir)
-
-				cosTheta := rec.Normal.Dot(dir)
 				if cosTheta > 0 {
-					w := pdfLight / (pdfLight + pdfBsdf) // balance heuristic
+					pdfBsdf := rec.Material.PDF(ray, rec, wi)
+					pdfLight *= lightPickPdf
+
+					// Power heuristic (MIS weight)
+					w := (pdfLight * pdfLight) / (pdfLight*pdfLight + pdfBsdf*pdfBsdf)
+
+					// Add direct lighting contribution
 					L = L.Add(
 						throughput.
 							Mul(f).
 							Mul(Le).
-							MulScalar(cosTheta * w / (pdfLight * lightPickPdf * float64(nSamples))),
+							MulScalar(cosTheta * w / pdfLight),
 					)
 				}
 			}
 		}
 
-		// Scatter ray
+		// BSDF sampling for indirect illumination
 		atten, scattered, ok := rec.Material.Scatter(ray, rec, rng)
 		if !ok {
 			break
 		}
 
-		throughput = throughput.Mul(atten)
+		// Delta materials (glass, perfect mirror) - special handling
+		if rec.Material.IsDelta() {
+			throughput = throughput.Mul(atten)
+			ray = scattered
+			continue
+		}
 
-		// Russian roulette termination
-		p := math.Max(throughput.X, math.Max(throughput.Y, throughput.Z))
-		p = math.Min(p, 0.93)
-		if bounce > 3 && rng.Float64() > p {
+		// Non-delta materials (diffuse, glossy)
+		wi := scattered.Direction.Normalize()
+		cosTheta := rec.Normal.Dot(wi)
+		if cosTheta <= 0 {
 			break
 		}
-		throughput = throughput.DivScalar(p)
+
+		f := rec.Material.BRDF(ray, rec, wi)
+		pdfBsdf := rec.Material.PDF(ray, rec, wi)
+		if pdfBsdf <= 0 {
+			break
+		}
+
+		// Check if BSDF sample hit a light (for MIS)
+		// This handles the case where we randomly sample a direction toward a light
+		if len(scene.Lights) > 0 {
+			var lightRec core.HitRecord
+			if scene.World.Hit(scattered, 0.001, math.Inf(1), &lightRec) && lightRec.Material.IsEmissive() {
+
+				// Calculate the PDF of sampling this light point via NEE
+				pdfLight := RectLightPDFSolidAngle(rec, lightRec, lightRec.Object)
+				pdfLight *= 1.0 / float64(len(scene.Lights))
+
+				// Power heuristic MIS weight
+				w := (pdfBsdf * pdfBsdf) / (pdfBsdf*pdfBsdf + pdfLight*pdfLight)
+
+				// Add light contribution with MIS weight
+				// Note: throughput already accounts for previous bounces
+				L = L.Add(
+					throughput.
+						Mul(f).
+						MulScalar(cosTheta / pdfBsdf).
+						Mul(lightRec.Material.Emission(lightRec)).
+						MulScalar(w),
+				)
+
+				// We hit a light, so terminate this path
+				break
+			}
+		}
+
+		// Update throughput for next bounce (indirect illumination)
+		throughput = throughput.
+			Mul(f).
+			MulScalar(cosTheta / pdfBsdf)
+
+		// Russian roulette path termination
+		if bounce > 3 {
+			// Survival probability based on throughput
+			p := math.Max(throughput.X, math.Max(throughput.Y, throughput.Z))
+			p = math.Min(p, 0.95)
+
+			if rng.Float64() > p {
+				break
+			}
+			// Boost throughput to maintain unbiased estimator
+			throughput = throughput.DivScalar(p)
+		}
 
 		ray = scattered
 	}
