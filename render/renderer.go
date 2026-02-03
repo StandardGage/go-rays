@@ -28,7 +28,7 @@ type Renderer struct {
 	NumWorkers      int
 }
 
-// Render renders the scene using multiple workers and tiles
+// renders the scene using multiple workers and tiles
 func (r Renderer) Render(camera core.Camera, scene scene.Scene) []color.Color {
 	pixels := make([]color.Color, r.Width*r.Height)
 
@@ -102,6 +102,7 @@ func (r Renderer) renderTile(
 				}
 			}
 			col = col.DivScalar(float64(n * n))
+			col = ClampFireflies(col, 5.0)
 
 			// Gamma correction γ=2.0
 			col = vec3.New(
@@ -115,7 +116,7 @@ func (r Renderer) renderTile(
 	}
 }
 
-// makeTiles splits the image into tiles for multi-threaded rendering
+// splits the image into tiles for multi-threaded rendering
 func (r Renderer) makeTiles() []Tile {
 	var tiles []Tile
 

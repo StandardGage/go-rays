@@ -11,6 +11,13 @@ type DiffuseLight struct {
 	EmitColor color.Color
 }
 
+func NewDiffuseLight(emitColor color.Color) DiffuseLight {
+	return DiffuseLight{
+		BaseMaterial: BaseMaterial{},
+		EmitColor:    emitColor,
+	}
+}
+
 func (DiffuseLight) IsEmissive() bool {
 	return true
 }

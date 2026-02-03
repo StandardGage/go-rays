@@ -13,6 +13,14 @@ type Metal struct {
 	Fuzz   float64 // how blurry the reflection is
 }
 
+func NewMetal(albedo color.Color, fuzz float64) Metal {
+	return Metal{
+		BaseMaterial: BaseMaterial{},
+		Albedo:       albedo,
+		Fuzz:         fuzz,
+	}
+}
+
 func (m Metal) Scatter(
 	rIn core.Ray,
 	rec core.HitRecord,
@@ -26,8 +34,4 @@ func (m Metal) Scatter(
 	ok := scattered.Direction.Dot(rec.Normal) > 0
 
 	return m.Albedo, scattered, ok
-}
-
-func (m Metal) IsDelta() bool {
-	return true
 }

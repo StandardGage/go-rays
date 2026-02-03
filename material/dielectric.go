@@ -13,6 +13,13 @@ type Dielectric struct {
 	RefIdx float64 // Index of Refraction
 }
 
+func NewDielectric(refIdx float64) Dielectric {
+	return Dielectric{
+		BaseMaterial: BaseMaterial{},
+		RefIdx:       refIdx,
+	}
+}
+
 // Schlick's approximation for reflectance
 func reflectance(cosine, refIdx float64) float64 {
 	r0 := (1 - refIdx) / (1 + refIdx)
@@ -49,10 +56,5 @@ func (d Dielectric) Scatter(
 	}
 
 	scattered := core.NewRay(rec.Point, direction)
-	// fmt.Fprintf(os.Stderr, "Dielectric Scatter: rIn=%v rec.Normal=%v direction=%v\n", rIn.Direction, rec.Normal, direction)
 	return attenuation, scattered, true
-}
-
-func (d Dielectric) IsDelta() bool {
-	return true
 }

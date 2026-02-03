@@ -16,6 +16,7 @@ func clamp(x, min, max float64) float64 {
 	return x
 }
 
+// write pixels to ppm file
 func WritePPM(w io.Writer, pixels []color.Color, width, height int) error {
 	_, err := fmt.Fprintf(w, "P3\n%d %d\n255\n", width, height)
 	if err != nil {

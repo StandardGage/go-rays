@@ -10,7 +10,7 @@ import (
 	"math/rand"
 )
 
-// RayColor computes the color seen along ray r in the scene (BVH root)
+// computes the color seen along ray r in the scene (BVH root)
 func RayColor(r core.Ray, scene scene.Scene, depth int, rng *rand.Rand) color.Color {
 	if depth <= 0 {
 		return color.New(0, 0, 0)
@@ -18,11 +18,11 @@ func RayColor(r core.Ray, scene scene.Scene, depth int, rng *rand.Rand) color.Co
 
 	var rec core.HitRecord
 	if !scene.World.Hit(r, 0.001, math.Inf(1), &rec) {
-		// background (you may want pure black for Cornell box)
+		// background
 		return scene.Environment.EmitColor(r)
 	}
 
-	// Safe: we only reach here if we hit something
+	// only reach here if we hit something
 	emitted := rec.Material.Emission(rec)
 
 	atten, scattered, ok := rec.Material.Scatter(r, rec, rng)
@@ -36,7 +36,7 @@ func RayColor(r core.Ray, scene scene.Scene, depth int, rng *rand.Rand) color.Co
 	)
 }
 
-// RayColorRR computes color with Russian roulette termination and MIS
+// computes color with Russian roulette termination and MIS
 func RayColorRR(r core.Ray, scene scene.Scene, maxDepth, maxLightDepth int, rng *rand.Rand) color.Color {
 
 	L := color.New(0, 0, 0)
@@ -122,7 +122,6 @@ func RayColorRR(r core.Ray, scene scene.Scene, maxDepth, maxLightDepth int, rng 
 		}
 
 		// Check if BSDF sample hit a light (for MIS)
-		// This handles the case where we randomly sample a direction toward a light
 		if len(scene.Lights) > 0 {
 			var lightRec core.HitRecord
 			if scene.World.Hit(scattered, 0.001, math.Inf(1), &lightRec) && lightRec.Material.IsEmissive() {
@@ -135,7 +134,7 @@ func RayColorRR(r core.Ray, scene scene.Scene, maxDepth, maxLightDepth int, rng 
 				w := (pdfBsdf * pdfBsdf) / (pdfBsdf*pdfBsdf + pdfLight*pdfLight)
 
 				// Add light contribution with MIS weight
-				// Note: throughput already accounts for previous bounces
+				// throughput already accounts for previous bounces
 				L = L.Add(
 					throughput.
 						Mul(f).
@@ -144,7 +143,7 @@ func RayColorRR(r core.Ray, scene scene.Scene, maxDepth, maxLightDepth int, rng 
 						MulScalar(w),
 				)
 
-				// We hit a light, so terminate this path
+				// light got hit
 				break
 			}
 		}
@@ -173,7 +172,17 @@ func RayColorRR(r core.Ray, scene scene.Scene, maxDepth, maxLightDepth int, rng 
 	return L
 }
 
-// RandomInHemisphere returns a random unit vector in the hemisphere of a normal
+// reduces extreme bright pixels (fireflies) that cause noise
+func ClampFireflies(c color.Color, maxLuminance float64) color.Color {
+	luminance := 0.212671*c.X + 0.715160*c.Y + 0.072169*c.Z
+	if luminance > maxLuminance {
+		scale := maxLuminance / luminance
+		return c.MulScalar(scale)
+	}
+	return c
+}
+
+// returns a random unit vector in the hemisphere of a normal
 func RandomInHemisphere(normal vec3.Vec3) vec3.Vec3 {
 	inUnitSphere := vec3.RandomInUnitSphere()
 	if inUnitSphere.Dot(normal) > 0.0 {

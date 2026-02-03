@@ -8,10 +8,10 @@ import (
 
 // Plane represents an infinite plane in 3D space
 type Plane struct {
-	Point    vec3.Vec3     // A point on the plane
-	Normal   vec3.Vec3     // Normal vector of the plane (should be normalized)
-	Material core.Material // Material of the plane
-	BBox     core.AABB     // Bounding box of the plane
+	Point    vec3.Vec3 // A point on the plane
+	Normal   vec3.Vec3 // Normal vector of the plane (should be normalized)
+	Material core.Material
+	BBox     core.AABB
 }
 
 func NewPlane(point, normal vec3.Vec3, material core.Material) *Plane {

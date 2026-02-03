@@ -13,7 +13,7 @@ import (
 
 func main() {
 	aspectRatio := 1.0
-	width := 400 //1600
+	width := 400
 	height := int(float64(width) / aspectRatio)
 	camera := core.NewCamera(
 		vec3.New(278, 278, -800),
@@ -23,19 +23,19 @@ func main() {
 		aspectRatio,
 	)
 	// Materials
-	red := material.Lambertian{Albedo: color.New(0.65, 0.05, 0.05)}
-	white := material.Lambertian{Albedo: color.New(0.73, 0.73, 0.73)}
-	green := material.Lambertian{Albedo: color.New(0.12, 0.45, 0.15)}
-	light := material.DiffuseLight{EmitColor: color.New(40, 40, 40)}
-	//dielectric := material.Dielectric{RefIdx: 1.5}
-	metal := material.Metal{Albedo: color.New(0.8, 0.8, 0.9), Fuzz: 0.0}
+	red := material.NewLambertian(color.New(0.65, 0.05, 0.05))
+	white := material.NewLambertian(color.New(0.73, 0.73, 0.73))
+	green := material.NewLambertian(color.New(0.12, 0.45, 0.15))
+	light := material.NewDiffuseLight(color.New(40, 40, 40))
+	dielectric := material.NewDielectric(1.5)
+	metal := material.NewMetal(color.New(0.8, 0.8, 0.9), 0.0)
 
 	objects := []core.Hittable{
 		scene.NewBox(
 			vec3.New(350, 0, 350), // near green wall
 			vec3.New(120, 300, 120),
 			vec3.New(0, 15, 0),
-			white,
+			dielectric,
 		),
 		scene.NewSphere(
 			vec3.New(190, 420, 190),
@@ -111,7 +111,7 @@ func main() {
 	renderer := render.Renderer{
 		Width:           width,
 		Height:          height,
-		SamplesPerPixel: 512,
+		SamplesPerPixel: 100,
 		MaxDepth:        30,
 		MaxLightDepth:   2,
 		TileSize:        8,

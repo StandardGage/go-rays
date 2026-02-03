@@ -14,7 +14,7 @@ type Box struct {
 	BBox     core.AABB
 }
 
-func NewBox(origin, size vec3.Vec3, rotation vec3.Vec3, material core.Material) *Box {
+func NewBox(origin, size, rotation vec3.Vec3, material core.Material) *Box {
 	min := origin
 	max := origin.Add(size)
 

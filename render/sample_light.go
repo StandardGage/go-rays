@@ -31,22 +31,21 @@ func SampleRectLightSolidAngle(
 	dist := math.Sqrt(distSq)
 	wi = toLight.DivScalar(dist)
 
-	// Cosine at the light (IMPORTANT)
+	// Cosine at the light
 	cosLight := light.Normal.Dot(wi.MulScalar(-1))
 	if cosLight <= 0 {
 		return
 	}
 
 	// Shadow ray (visibility test)
-	// Use consistent epsilon and check slightly before the light
-	epsilon := 1e-4
+	epsilon := 1e-3
 	shadowRay := core.NewRay(
 		rec.Point.Add(rec.Normal.MulScalar(epsilon)),
 		wi,
 	)
 
 	var tmp core.HitRecord
-	// Check up to distance minus epsilon to avoid hitting the light itself
+	// avoid hitting the light itself
 	if world.Hit(shadowRay, epsilon, dist-epsilon, &tmp) {
 		return
 	}

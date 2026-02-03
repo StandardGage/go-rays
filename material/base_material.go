@@ -6,6 +6,7 @@ import (
 	"gorays/vec3"
 )
 
+// base material that all materials inherit from
 type BaseMaterial struct {
 	core.Material
 }

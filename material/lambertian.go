@@ -14,6 +14,13 @@ type Lambertian struct {
 	Albedo color.Color
 }
 
+func NewLambertian(albedo color.Color) Lambertian {
+	return Lambertian{
+		BaseMaterial: BaseMaterial{},
+		Albedo:       albedo,
+	}
+}
+
 func (l Lambertian) Scatter(
 	rIn core.Ray,
 	rec core.HitRecord,
