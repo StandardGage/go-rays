@@ -3,7 +3,7 @@ package render
 import (
 	"gorays/color"
 	"gorays/core"
-	"gorays/scene"
+	scenepkg "gorays/scene"
 	"gorays/vec3"
 
 	"math"
@@ -11,7 +11,7 @@ import (
 )
 
 // computes the color seen along ray r in the scene (BVH root)
-func RayColor(r core.Ray, scene scene.Scene, depth int, rng *rand.Rand) color.Color {
+func RayColor(r core.Ray, scene scenepkg.Scene, depth int, rng *rand.Rand) color.Color {
 	if depth <= 0 {
 		return color.New(0, 0, 0)
 	}
@@ -37,7 +37,7 @@ func RayColor(r core.Ray, scene scene.Scene, depth int, rng *rand.Rand) color.Co
 }
 
 // computes color with Russian roulette termination and MIS
-func RayColorRR(r core.Ray, scene scene.Scene, maxDepth, maxLightDepth int, rng *rand.Rand) color.Color {
+func RayColorRR(r core.Ray, scene scenepkg.Scene, maxDepth, maxLightDepth int, rng *rand.Rand) color.Color {
 
 	L := color.New(0, 0, 0)
 	throughput := color.New(1, 1, 1)
@@ -60,37 +60,76 @@ func RayColorRR(r core.Ray, scene scene.Scene, maxDepth, maxLightDepth int, rng 
 		}
 
 		// Next Event Estimation (NEE) - Direct lighting for non-delta materials
-		if !rec.Material.IsDelta() && len(scene.Lights) > 0 {
-			// Randomly pick one light
-			lightIndex := rng.Intn(len(scene.Lights))
-			light := scene.Lights[lightIndex]
-			lightPickPdf := 1.0 / float64(len(scene.Lights))
+		if !rec.Material.IsDelta() {
+			// --- Rect area lights (existing) ---
+			if len(scene.Lights) > 0 {
+				// Randomly pick one light
+				lightIndex := rng.Intn(len(scene.Lights))
+				light := scene.Lights[lightIndex]
+				lightPickPdf := 1.0 / float64(len(scene.Lights))
 
-			// Sample the light
-			wi, pdfLight, Le, ok := SampleRectLightSolidAngle(
-				rec,
-				light,
-				scene.World,
-				rng,
-			)
-			if ok && pdfLight > 0 {
-				f := rec.Material.BRDF(ray, rec, wi)
-				cosTheta := rec.Normal.Dot(wi)
+				// Sample the light
+				wi, pdfLight, Le, ok := SampleRectLightSolidAngle(
+					rec,
+					light,
+					scene.World,
+					rng,
+				)
+				if ok && pdfLight > 0 {
+					f := rec.Material.BRDF(ray, rec, wi)
+					cosTheta := rec.Normal.Dot(wi)
 
-				if cosTheta > 0 {
-					pdfBsdf := rec.Material.PDF(ray, rec, wi)
-					pdfLight *= lightPickPdf
+					if cosTheta > 0 {
+						pdfBsdf := rec.Material.PDF(ray, rec, wi)
+						pdfLight *= lightPickPdf
 
-					// Power heuristic (MIS weight)
-					w := (pdfLight * pdfLight) / (pdfLight*pdfLight + pdfBsdf*pdfBsdf)
+						// Power heuristic (MIS weight)
+						w := (pdfLight * pdfLight) / (pdfLight*pdfLight + pdfBsdf*pdfBsdf)
 
-					// Add direct lighting contribution
-					L = L.Add(
-						throughput.
-							Mul(f).
-							Mul(Le).
-							MulScalar(cosTheta * w / pdfLight),
-					)
+						// Add direct lighting contribution
+						L = L.Add(
+							throughput.
+								Mul(f).
+								Mul(Le).
+								MulScalar(cosTheta * w / pdfLight),
+						)
+					}
+				}
+			}
+
+			// --- Environment sun (if available) ---
+			if sunEnv, ok := scene.Environment.(scenepkg.SunEnvironment); ok {
+				if sunInfo, hasSun := sunEnv.SunInfo(); hasSun && sunInfo.AngularRadius > 0 && sunInfo.Intensity > 0 {
+					wi, pdfSun := SampleSunDirection(sunInfo.Direction, sunInfo.AngularRadius, rng)
+					if pdfSun > 0 {
+						// Shadow ray toward the sun
+						epsilon := 1e-3
+						shadowRay := core.NewRay(
+							rec.Point.Add(rec.Normal.MulScalar(epsilon)),
+							wi,
+						)
+
+						var tmp core.HitRecord
+						if !scene.World.Hit(shadowRay, epsilon, math.Inf(1), &tmp) {
+							f := rec.Material.BRDF(ray, rec, wi)
+							cosTheta := rec.Normal.Dot(wi)
+
+							if cosTheta > 0 {
+								pdfBsdf := rec.Material.PDF(ray, rec, wi)
+
+								// Power heuristic between sun sampling and BSDF sampling
+								w := (pdfSun * pdfSun) / (pdfSun*pdfSun + pdfBsdf*pdfBsdf)
+
+								Le := sunInfo.Color.MulScalar(sunInfo.Intensity)
+								L = L.Add(
+									throughput.
+										Mul(f).
+										Mul(Le).
+										MulScalar(cosTheta * w / pdfSun),
+								)
+							}
+						}
+					}
 				}
 			}
 		}
@@ -217,4 +256,34 @@ func RandomCosineHemisphere(normal vec3.Vec3, rng *rand.Rand) vec3.Vec3 {
 	u, v, w := OrthonormalBasis(normal)
 	dir := RandomCosineDirection(rng)
 	return u.MulScalar(dir.X).Add(v.MulScalar(dir.Y)).Add(w.MulScalar(dir.Z)).Normalize()
+}
+
+// SampleSunDirection uniformly samples a direction within a cone around sunDir
+// with half-angle angularRadius. Returns the sampled direction and its pdf
+// in solid angle (sr^-1).
+func SampleSunDirection(sunDir vec3.Vec3, angularRadius float64, rng *rand.Rand) (vec3.Vec3, float64) {
+	if angularRadius <= 0 {
+		return sunDir.Normalize(), 1.0
+	}
+
+	axis := sunDir.Normalize()
+	cosThetaMax := math.Cos(angularRadius)
+
+	u1 := rng.Float64()
+	u2 := rng.Float64()
+
+	// Uniform over the cone: cosTheta in [cosThetaMax, 1]
+	cosTheta := 1 - u1*(1-cosThetaMax)
+	sinTheta := math.Sqrt(math.Max(0, 1-cosTheta*cosTheta))
+	phi := 2 * math.Pi * u2
+
+	x := math.Cos(phi) * sinTheta
+	y := math.Sin(phi) * sinTheta
+	z := cosTheta
+
+	u, v, w := OrthonormalBasis(axis)
+	dir := u.MulScalar(x).Add(v.MulScalar(y)).Add(w.MulScalar(z)).Normalize()
+
+	pdf := 1.0 / (2 * math.Pi * (1 - cosThetaMax))
+	return dir, pdf
 }

@@ -9,6 +9,7 @@ import (
 	"math"
 	"math/rand"
 	"os"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -133,4 +134,37 @@ func (r Renderer) makeTiles() []Tile {
 		}
 	}
 	return tiles
+}
+
+// NewRenderer creates a renderer with sensible defaults.
+// width, height: image dimensions
+// samplesPerPixel: number of samples per pixel (default: 100)
+// maxDepth: maximum ray bounce depth (default: 30)
+// maxLightDepth: maximum light sampling depth (default: 2)
+func NewRenderer(width, height int, samplesPerPixel, maxDepth, maxLightDepth int) Renderer {
+	if samplesPerPixel <= 0 {
+		samplesPerPixel = 100
+	}
+	if maxDepth <= 0 {
+		maxDepth = 30
+	}
+	if maxLightDepth <= 0 {
+		maxLightDepth = 2
+	}
+
+	return Renderer{
+		Width:           width,
+		Height:          height,
+		SamplesPerPixel: samplesPerPixel,
+		MaxDepth:        maxDepth,
+		MaxLightDepth:   maxLightDepth,
+		TileSize:        8,
+		NumWorkers:      runtime.NumCPU(),
+	}
+}
+
+// NewRendererDefault creates a renderer with all default values.
+// width, height: image dimensions
+func NewRendererDefault(width, height int) Renderer {
+	return NewRenderer(width, height, 100, 30, 2)
 }

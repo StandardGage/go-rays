@@ -26,18 +26,7 @@ func NewRect(origin, edge1, edge2 vec3.Vec3, material core.Material) Rect {
 	invEdge1LenSq := 1.0 / edge1LenSq
 	invEdge2LenSq := 1.0 / edge2LenSq
 
-	epsilon := 0.0001
-	minVec := vec3.New(
-		min(origin.X, origin.X+edge1.X, origin.X+edge2.X)-epsilon,
-		min(origin.Y, origin.Y+edge1.Y, origin.Y+edge2.Y)-epsilon,
-		min(origin.Z, origin.Z+edge1.Z, origin.Z+edge2.Z)-epsilon,
-	)
-	maxVec := vec3.New(
-		max(origin.X, origin.X+edge1.X, origin.X+edge2.X)+epsilon,
-		max(origin.Y, origin.Y+edge1.Y, origin.Y+edge2.Y)+epsilon,
-		max(origin.Z, origin.Z+edge1.Z, origin.Z+edge2.Z)+epsilon,
-	)
-	bbox := core.AABB{Min: minVec, Max: maxVec}
+	bbox := rectAABB(origin, edge1, edge2)
 
 	return Rect{
 		Origin:        origin,
@@ -50,6 +39,28 @@ func NewRect(origin, edge1, edge2 vec3.Vec3, material core.Material) Rect {
 		InvEdge2LenSq: invEdge2LenSq,
 		BBox:          bbox,
 		Material:      material,
+	}
+}
+
+func rectAABB(origin, edge1, edge2 vec3.Vec3) core.AABB {
+	// IMPORTANT: include all 4 corners of the rectangle.
+	// origin, origin+e1, origin+e2, origin+e1+e2
+	p0 := origin
+	p1 := origin.Add(edge1)
+	p2 := origin.Add(edge2)
+	p3 := origin.Add(edge1).Add(edge2)
+
+	minX := math.Min(math.Min(p0.X, p1.X), math.Min(p2.X, p3.X))
+	minY := math.Min(math.Min(p0.Y, p1.Y), math.Min(p2.Y, p3.Y))
+	minZ := math.Min(math.Min(p0.Z, p1.Z), math.Min(p2.Z, p3.Z))
+	maxX := math.Max(math.Max(p0.X, p1.X), math.Max(p2.X, p3.X))
+	maxY := math.Max(math.Max(p0.Y, p1.Y), math.Max(p2.Y, p3.Y))
+	maxZ := math.Max(math.Max(p0.Z, p1.Z), math.Max(p2.Z, p3.Z))
+
+	epsilon := 0.0001
+	return core.AABB{
+		Min: vec3.New(minX-epsilon, minY-epsilon, minZ-epsilon),
+		Max: vec3.New(maxX+epsilon, maxY+epsilon, maxZ+epsilon),
 	}
 }
 

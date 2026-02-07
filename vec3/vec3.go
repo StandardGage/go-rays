@@ -136,7 +136,7 @@ func (v Vec3) RotateY(theta float64) Vec3 {
 	return New(
 		cos*v.X+sin*v.Z,
 		v.Y,
-		-sin*v.Z+cos*v.X,
+		-sin*v.X+cos*v.Z,
 	)
 }
 

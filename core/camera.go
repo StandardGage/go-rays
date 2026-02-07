@@ -55,3 +55,13 @@ func (c Camera) GetRay(u, v float64) Ray {
 
 	return NewRay(c.Origin, dir)
 }
+
+// NewCameraSimple creates a camera with simplified parameters.
+// lookFrom: camera position
+// lookAt: point the camera is looking at
+// vfov: vertical field of view in degrees (default: 40)
+// aspectRatio: aspect ratio of the image (default: 1.0)
+func NewCameraSimple(lookFrom, lookAt vec3.Vec3, vfov, aspectRatio float64) Camera {
+	vUp := vec3.New(0, 1, 0)
+	return NewCamera(lookFrom, lookAt, vUp, vfov, aspectRatio)
+}

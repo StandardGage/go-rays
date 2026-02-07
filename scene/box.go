@@ -52,9 +52,11 @@ func NewBox(origin, size, rotation vec3.Vec3, material core.Material) *Box {
 		sides[i].Origin = sides[i].Origin.Rotate(rotation)
 		sides[i].Edge1 = sides[i].Edge1.Rotate(rotation)
 		sides[i].Edge2 = sides[i].Edge2.Rotate(rotation)
+		sides[i].Normal = sides[i].Normal.Rotate(rotation)
 		// Translate back
 		sides[i].Origin = sides[i].Origin.Add(center)
-		sides[i].Normal = sides[i].Edge1.Cross(sides[i].Edge2).Normalize()
+		// Recompute bounding box after rotation (BVH relies on this!)
+		sides[i].BBox = rectAABB(sides[i].Origin, sides[i].Edge1, sides[i].Edge2)
 	}
 
 	bbox := sides[0].BBox
@@ -68,10 +70,7 @@ func NewBox(origin, size, rotation vec3.Vec3, material core.Material) *Box {
 		Rotation: rotation,
 		Material: material,
 		Sides:    sides,
-		BBox: core.AABB{
-			Min: min,
-			Max: max,
-		},
+		BBox:     bbox,
 	}
 }
 
