@@ -19,7 +19,7 @@ type Rect struct {
 	Material      core.Material
 }
 
-func NewRect(origin, edge1, edge2 vec3.Vec3, material core.Material) Rect {
+func NewRect(origin, edge1, edge2 vec3.Vec3, material core.Material) *Rect {
 	normal := edge1.Cross(edge2).Normalize()
 	edge1LenSq := edge1.Dot(edge1)
 	edge2LenSq := edge2.Dot(edge2)
@@ -28,7 +28,7 @@ func NewRect(origin, edge1, edge2 vec3.Vec3, material core.Material) Rect {
 
 	bbox := rectAABB(origin, edge1, edge2)
 
-	return Rect{
+	return &Rect{
 		Origin:        origin,
 		Edge1:         edge1,
 		Edge2:         edge2,
@@ -64,7 +64,7 @@ func rectAABB(origin, edge1, edge2 vec3.Vec3) core.AABB {
 	}
 }
 
-func (r Rect) Hit(ray core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
+func (r *Rect) Hit(ray core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 
 	denom := ray.Direction.Dot(r.Normal)
 	if math.Abs(denom) < 1e-8 {
@@ -96,6 +96,6 @@ func (r Rect) Hit(ray core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 	return true
 }
 
-func (r Rect) BoundingBox() core.AABB {
+func (r *Rect) BoundingBox() core.AABB {
 	return r.BBox
 }

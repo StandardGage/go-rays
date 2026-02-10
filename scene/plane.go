@@ -26,7 +26,7 @@ func NewPlane(point, normal vec3.Vec3, material core.Material) *Plane {
 	}
 }
 
-func (p Plane) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
+func (p *Plane) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 	denom := p.Normal.Dot(r.Direction)
 	if math.Abs(denom) < 1e-6 {
 		return false
@@ -51,7 +51,6 @@ func (p Plane) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 	return true
 }
 
-// BoundingBox with value receiver
-func (p Plane) BoundingBox() core.AABB {
+func (p *Plane) BoundingBox() core.AABB {
 	return p.BBox
 }

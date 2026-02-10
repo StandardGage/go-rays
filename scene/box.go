@@ -10,7 +10,7 @@ type Box struct {
 	Size     vec3.Vec3 // scale along X, Y, Z
 	Rotation vec3.Vec3 // Euler angles in radians
 	Material core.Material
-	Sides    []Rect
+	Sides    []*Rect
 	BBox     core.AABB
 }
 
@@ -22,7 +22,7 @@ func NewBox(origin, size, rotation vec3.Vec3, material core.Material) *Box {
 	y := vec3.New(0, max.Y-min.Y, 0)
 	z := vec3.New(0, 0, max.Z-min.Z)
 
-	sides := []Rect{
+	sides := []*Rect{
 		// +Z (front)
 		NewRect(vec3.New(min.X, min.Y, max.Z), x, y, material),
 

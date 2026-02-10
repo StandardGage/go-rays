@@ -10,7 +10,7 @@ import (
 type Scene struct {
 	World       core.Hittable
 	Environment Environment
-	Lights      []Rect
+	Lights      []*Rect
 }
 
 type Environment interface {
@@ -311,9 +311,9 @@ func smoothstep(edge0, edge1, x float64) float64 {
 func NewScene(objects []core.Hittable, env Environment) Scene {
 	world := core.NewWorld(objects)
 
-	var lights []Rect
+	var lights []*Rect
 	for _, obj := range objects {
-		if r, ok := obj.(Rect); ok {
+		if r, ok := obj.(*Rect); ok {
 			if r.Material.IsEmissive() {
 				lights = append(lights, r)
 			}

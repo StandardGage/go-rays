@@ -23,7 +23,7 @@ func NewSphere(center vec3.Vec3, radius float64, material core.Material) *Sphere
 	}
 }
 
-func (s Sphere) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
+func (s *Sphere) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 	oc := r.Origin.Sub(s.Center)
 	a := r.Direction.Dot(r.Direction)
 	half_b := oc.Dot(r.Direction)
@@ -52,6 +52,6 @@ func (s Sphere) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 	return true
 }
 
-func (s Sphere) BoundingBox() core.AABB {
+func (s *Sphere) BoundingBox() core.AABB {
 	return s.BBox
 }

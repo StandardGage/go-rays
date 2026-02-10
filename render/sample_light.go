@@ -13,7 +13,7 @@ import (
 // and returns a SOLID-ANGLE pdf (sr^-1)
 func SampleRectLightSolidAngle(
 	rec core.HitRecord,
-	light scene.Rect,
+	light *scene.Rect,
 	world core.Hittable,
 	rng *rand.Rand,
 ) (wi vec3.Vec3, pdf float64, Le color.Color, ok bool) {
@@ -69,7 +69,7 @@ func RectLightPDFSolidAngle(
 	lightRec core.HitRecord,
 	l any,
 ) float64 {
-	light := l.(scene.Rect)
+	light := l.(*scene.Rect)
 
 	toLight := lightRec.Point.Sub(shadingRec.Point)
 	distSq := toLight.LengthSquared()

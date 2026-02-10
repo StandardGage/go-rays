@@ -12,7 +12,7 @@ type Triangle struct {
 	BBox       core.AABB
 }
 
-func NewTriangle(v0, v1, v2 vec3.Vec3, material core.Material) Triangle {
+func NewTriangle(v0, v1, v2 vec3.Vec3, material core.Material) *Triangle {
 	min := vec3.New(
 		math.Min(v0.X, math.Min(v1.X, v2.X)),
 		math.Min(v0.Y, math.Min(v1.Y, v2.Y)),
@@ -23,7 +23,7 @@ func NewTriangle(v0, v1, v2 vec3.Vec3, material core.Material) Triangle {
 		math.Max(v0.Y, math.Max(v1.Y, v2.Y)),
 		math.Max(v0.Z, math.Max(v1.Z, v2.Z)),
 	)
-	return Triangle{
+	return &Triangle{
 		V0:       v0,
 		V1:       v1,
 		V2:       v2,
@@ -35,7 +35,7 @@ func NewTriangle(v0, v1, v2 vec3.Vec3, material core.Material) Triangle {
 	}
 }
 
-func (t Triangle) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
+func (t *Triangle) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 	e1 := t.V1.Sub(t.V0)
 	e2 := t.V2.Sub(t.V0)
 	h := r.Direction.Cross(e2)
@@ -73,6 +73,6 @@ func (t Triangle) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool 
 	return true
 }
 
-func (t Triangle) BoundingBox() core.AABB {
+func (t *Triangle) BoundingBox() core.AABB {
 	return t.BBox
 }
