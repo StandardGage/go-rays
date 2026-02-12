@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Go Path Tracer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <div id="sidebar">
+            <h2>Go Path Tracer</h2>
+            <div class="control-group">
+                <label for="scene-select">Scene</label>
+                <select id="scene-select">
+                    <option value="triangle_plane">Triangle Plane</option>
+                    <option value="cornell">Cornell Box</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="width-input">Width</label>
+                <input id="width-input" type="number" value="400" min="100" max="1920" step="100">
+            </div>
+            <div class="control-group">
+                <label for="height-input">Height</label>
+                <input id="height-input" type="number" value="400" min="100" max="1080" step="100">
+            </div>
+            <div class="control-group">
+                <label for="spp-input">Samples/Pixel</label>
+                <input id="spp-input" type="number" value="100" min="1" max="4096" step="1">
+            </div>
+            <div class="control-group">
+                <label for="depth-input">Max Depth</label>
+                <input id="depth-input" type="number" value="30" min="1" max="100">
+            </div>
+            <div class="control-group">
+                <label for="tile-input">Tile Size</label>
+                <select id="tile-input">
+                    <option value="8">8</option>
+                    <option value="16" selected>16</option>
+                    <option value="32">32</option>
+                </select>
+            </div>
+            <button id="render-btn">Start Render</button>
+            <div id="progress">
+                <div id="progress-bar"></div>
+                <span id="progress-text">Ready</span>
+            </div>
+        </div>
+        <div id="canvas-container">
+            <canvas id="render-canvas"></canvas>
+        </div>
+    </div>
+    <script src="wailsjs/runtime/runtime.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>

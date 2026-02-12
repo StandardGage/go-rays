@@ -1,0 +1,111 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #1a1a2e;
+    color: #e0e0e0;
+    height: 100vh;
+    overflow: hidden;
+}
+
+#app {
+    display: flex;
+    height: 100vh;
+}
+
+#sidebar {
+    width: 240px;
+    padding: 20px;
+    background: #16213e;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+#sidebar h2 {
+    font-size: 16px;
+    margin-bottom: 8px;
+    color: #e94560;
+}
+
+.control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.control-group label {
+    font-size: 12px;
+    color: #a0a0a0;
+}
+
+.control-group input,
+.control-group select {
+    padding: 6px 8px;
+    border: 1px solid #333;
+    border-radius: 4px;
+    background: #0f3460;
+    color: #e0e0e0;
+    font-size: 14px;
+}
+
+#render-btn {
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: #e94560;
+    color: white;
+    font-weight: bold;
+    font-size: 14px;
+    margin-top: 8px;
+}
+
+#render-btn:hover {
+    background: #d63851;
+}
+
+#render-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#progress {
+    margin-top: 8px;
+    background: #0f3460;
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+    height: 24px;
+}
+
+#progress-bar {
+    height: 100%;
+    width: 0%;
+    background: #e94560;
+    transition: width 0.1s;
+}
+
+#progress-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+#canvas-container {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow: auto;
+}
+
+#render-canvas {
+    background: #000;
+    image-rendering: pixelated;
+}

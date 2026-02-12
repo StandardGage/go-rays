@@ -30,7 +30,7 @@ type Renderer struct {
 }
 
 // renders the scene using multiple workers and tiles
-func (r Renderer) Render(camera core.Camera, scene scene.Scene) []color.Color {
+func (r Renderer) Render(camera core.Camera, sc scene.Scene) []color.Color {
 	pixels := make([]color.Color, r.Width*r.Height)
 
 	tiles := r.makeTiles()
@@ -49,7 +49,7 @@ func (r Renderer) Render(camera core.Camera, scene scene.Scene) []color.Color {
 			rng := rand.New(rand.NewSource(time.Now().UnixNano() + int64(workerId)))
 
 			for tile := range jobs {
-				r.renderTile(pixels, camera, scene, tile, rng)
+				r.renderTile(pixels, camera, &sc, tile, rng)
 				atomic.AddUint32(&completed, 1)
 			}
 		}(w)
@@ -85,7 +85,7 @@ func (r Renderer) Render(camera core.Camera, scene scene.Scene) []color.Color {
 func (r Renderer) renderTile(
 	pixels []color.Color,
 	camera core.Camera,
-	scene scene.Scene,
+	sc *scene.Scene,
 	tile Tile,
 	rng *rand.Rand,
 ) {
@@ -99,7 +99,7 @@ func (r Renderer) renderTile(
 					v := (float64(y) + (float64(j)+rng.Float64())/float64(n)) / float64(r.Height)
 
 					ray := camera.GetRay(u, v)
-					col = col.Add(RayColorRR(ray, scene, r.MaxDepth, r.MaxLightDepth, rng))
+					col = col.Add(RayColorRR(ray, sc, r.MaxDepth, r.MaxLightDepth, rng))
 				}
 			}
 			col = col.DivScalar(float64(n * n))
@@ -134,6 +134,93 @@ func (r Renderer) makeTiles() []Tile {
 		}
 	}
 	return tiles
+}
+
+// TileResult contains the rendered pixel data for a completed tile.
+type TileResult struct {
+	X0, Y0, X1, Y1 int
+	Pixels          []color.Color // (X1-X0)*(Y1-Y0) pixels, row-major within tile
+}
+
+// TileCompleteFunc is called each time a tile finishes rendering.
+type TileCompleteFunc func(result TileResult)
+
+// RenderWithCallback renders the scene and invokes onTile after each tile completes.
+// Returns the full pixel buffer when all tiles are done.
+func (r Renderer) RenderWithCallback(camera core.Camera, sc scene.Scene, onTile TileCompleteFunc) []color.Color {
+	pixels := make([]color.Color, r.Width*r.Height)
+
+	tiles := r.makeTiles()
+	jobs := make(chan Tile)
+	var completed uint32
+
+	fmt.Fprintf(os.Stderr, "Starting render: %d tiles, %d workers [%s/%s]\n",
+		len(tiles), r.NumWorkers, runtime.GOOS, runtime.GOARCH)
+	start := time.Now()
+
+	// Workers
+	var wg sync.WaitGroup
+	for w := 0; w < r.NumWorkers; w++ {
+		wg.Add(1)
+		go func(workerId int) {
+			defer wg.Done()
+			rng := rand.New(rand.NewSource(time.Now().UnixNano() + int64(workerId)))
+
+			for tile := range jobs {
+				func() {
+					defer func() {
+						if rec := recover(); rec != nil {
+							fmt.Fprintf(os.Stderr, "Panic in tile (%d,%d)-(%d,%d): %v\n",
+								tile.X0, tile.Y0, tile.X1, tile.Y1, rec)
+						}
+					}()
+					r.renderTile(pixels, camera, &sc, tile, rng)
+				}()
+				atomic.AddUint32(&completed, 1)
+
+				if onTile != nil {
+					tw := tile.X1 - tile.X0
+					th := tile.Y1 - tile.Y0
+					tilePx := make([]color.Color, tw*th)
+					for ty := 0; ty < th; ty++ {
+						for tx := 0; tx < tw; tx++ {
+							tilePx[ty*tw+tx] = pixels[(tile.Y0+ty)*r.Width+(tile.X0+tx)]
+						}
+					}
+					onTile(TileResult{
+						X0: tile.X0, Y0: tile.Y0,
+						X1: tile.X1, Y1: tile.Y1,
+						Pixels: tilePx,
+					})
+				}
+			}
+		}(w)
+	}
+
+	// Progress logger
+	go func() {
+		total := uint32(len(tiles))
+		for {
+			done := atomic.LoadUint32(&completed)
+			fmt.Fprintf(os.Stderr, "\rProgress: %d / %d tiles", done, total)
+			if done >= total {
+				fmt.Fprintln(os.Stderr)
+				return
+			}
+			time.Sleep(500 * time.Millisecond)
+		}
+	}()
+
+	// Dispatch tiles
+	for _, tile := range tiles {
+		jobs <- tile
+	}
+	close(jobs)
+	wg.Wait()
+
+	fmt.Fprintf(os.Stderr, "Render finished in %v\n", time.Since(start))
+
+	return pixels
 }
 
 // NewRenderer creates a renderer with sensible defaults.

@@ -2,4 +2,5 @@
 go.mod
 *.ppm
 *.png
-.claude/*
+.claude/
+build

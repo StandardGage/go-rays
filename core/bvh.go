@@ -50,23 +50,24 @@ func buildBVH(objects []Hittable, start, end int) Hittable {
 }
 
 func (n *BVHNode) Hit(r Ray, tMin, tMax float64, rec *HitRecord) bool {
+	if n == nil {
+		return false
+	}
 	if !n.Box.Hit(r, tMin, tMax) {
+		return false
+	}
+
+	if n.Left == nil || n.Right == nil {
 		return false
 	}
 
 	hitLeft := n.Left.Hit(r, tMin, tMax, rec)
 
-	hitRight := n.Right.Hit(
-		r,
-		tMin,
-		func() float64 {
-			if hitLeft {
-				return rec.T
-			}
-			return tMax
-		}(),
-		rec,
-	)
+	rightMax := tMax
+	if hitLeft {
+		rightMax = rec.T
+	}
+	hitRight := n.Right.Hit(r, tMin, rightMax, rec)
 
 	return hitLeft || hitRight
 }

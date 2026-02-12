@@ -1,0 +1,84 @@
+let canvas, ctx;
+let tilesCompleted = 0;
+let totalTiles = 0;
+
+document.addEventListener("DOMContentLoaded", () => {
+    canvas = document.getElementById("render-canvas");
+    ctx = canvas.getContext("2d");
+
+    document.getElementById("render-btn").addEventListener("click", startRender);
+
+    window.runtime.EventsOn("tile:complete", onTileComplete);
+    window.runtime.EventsOn("render:complete", onRenderComplete);
+    window.runtime.EventsOn("render:error", onRenderError);
+});
+
+async function startRender() {
+    const config = {
+        width: parseInt(document.getElementById("width-input").value) || 400,
+        height: parseInt(document.getElementById("height-input").value) || 400,
+        samplesPerPixel: parseInt(document.getElementById("spp-input").value) || 100,
+        maxDepth: parseInt(document.getElementById("depth-input").value) || 30,
+        scene: document.getElementById("scene-select").value,
+        tileSize: parseInt(document.getElementById("tile-input").value) || 16,
+    };
+
+    canvas.width = config.width;
+    canvas.height = config.height;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const btn = document.getElementById("render-btn");
+    btn.disabled = true;
+    btn.textContent = "Rendering...";
+
+    tilesCompleted = 0;
+    updateProgress(0, 0);
+
+    const info = await window.go.main.App.StartRender(config);
+    totalTiles = info.totalTiles;
+    updateProgress(0, totalTiles);
+}
+
+function onTileComplete(evt) {
+    const binaryString = atob(evt.rgba);
+    const len = binaryString.length;
+    const bytes = new Uint8ClampedArray(len);
+    for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+    }
+
+    const imageData = new ImageData(bytes, evt.width, evt.height);
+    ctx.putImageData(imageData, evt.x0, evt.y0);
+
+    tilesCompleted++;
+    updateProgress(tilesCompleted, totalTiles);
+}
+
+function onRenderComplete() {
+    const btn = document.getElementById("render-btn");
+    btn.disabled = false;
+    btn.textContent = "Start Render";
+
+    if (document.getElementById("progress-text").textContent.indexOf("Error") === -1) {
+        document.getElementById("progress-text").textContent = "Complete!";
+    }
+}
+
+function onRenderError(msg) {
+    console.error("Render error:", msg);
+    document.getElementById("progress-text").textContent = "Error: " + msg;
+}
+
+function updateProgress(done, total) {
+    const bar = document.getElementById("progress-bar");
+    const text = document.getElementById("progress-text");
+    if (total === 0) {
+        bar.style.width = "0%";
+        text.textContent = "Starting...";
+        return;
+    }
+    const pct = (done / total * 100).toFixed(1);
+    bar.style.width = pct + "%";
+    text.textContent = done + " / " + total + " tiles (" + pct + "%)";
+}

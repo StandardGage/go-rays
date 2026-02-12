@@ -11,7 +11,7 @@ import (
 )
 
 // computes the color seen along ray r in the scene (BVH root)
-func RayColor(r core.Ray, scene scenepkg.Scene, depth int, rng *rand.Rand) color.Color {
+func RayColor(r core.Ray, scene *scenepkg.Scene, depth int, rng *rand.Rand) color.Color {
 	if depth <= 0 {
 		return color.New(0, 0, 0)
 	}
@@ -37,18 +37,26 @@ func RayColor(r core.Ray, scene scenepkg.Scene, depth int, rng *rand.Rand) color
 }
 
 // computes color with Russian roulette termination and MIS
-func RayColorRR(r core.Ray, scene scenepkg.Scene, maxDepth, maxLightDepth int, rng *rand.Rand) color.Color {
+func RayColorRR(r core.Ray, scene *scenepkg.Scene, maxDepth, maxLightDepth int, rng *rand.Rand) color.Color {
 
 	L := color.New(0, 0, 0)
 	throughput := color.New(1, 1, 1)
 	ray := r
 
+	var rec core.HitRecord
+	var tmp core.HitRecord
+
 	for bounce := 0; bounce < maxDepth; bounce++ {
 
-		var rec core.HitRecord
+		rec = core.HitRecord{}
 		if !scene.World.Hit(ray, 0.001, math.Inf(1), &rec) {
 			// Ray escaped - add environment contribution
 			L = L.Add(throughput.Mul(scene.Environment.EmitColor(ray)))
+			break
+		}
+
+		// Safety: if Hit returned true but didn't set a material, skip
+		if rec.Material == nil {
 			break
 		}
 
@@ -109,7 +117,7 @@ func RayColorRR(r core.Ray, scene scenepkg.Scene, maxDepth, maxLightDepth int, r
 							wi,
 						)
 
-						var tmp core.HitRecord
+						tmp = core.HitRecord{}
 						if !scene.World.Hit(shadowRay, epsilon, math.Inf(1), &tmp) {
 							f := rec.Material.BRDF(ray, rec, wi)
 							cosTheta := rec.Normal.Dot(wi)
@@ -162,11 +170,11 @@ func RayColorRR(r core.Ray, scene scenepkg.Scene, maxDepth, maxLightDepth int, r
 
 		// Check if BSDF sample hit a light (for MIS)
 		if len(scene.Lights) > 0 {
-			var lightRec core.HitRecord
-			if scene.World.Hit(scattered, 0.001, math.Inf(1), &lightRec) && lightRec.Material.IsEmissive() {
+			tmp = core.HitRecord{}
+			if scene.World.Hit(scattered, 0.001, math.Inf(1), &tmp) && tmp.Material.IsEmissive() {
 
 				// Calculate the PDF of sampling this light point via NEE
-				pdfLight := RectLightPDFSolidAngle(rec, lightRec, lightRec.Object)
+				pdfLight := RectLightPDFSolidAngle(rec, tmp, tmp.Object)
 				pdfLight *= 1.0 / float64(len(scene.Lights))
 
 				// Power heuristic MIS weight
@@ -178,7 +186,7 @@ func RayColorRR(r core.Ray, scene scenepkg.Scene, maxDepth, maxLightDepth int, r
 					throughput.
 						Mul(f).
 						MulScalar(cosTheta / pdfBsdf).
-						Mul(lightRec.Material.Emission(lightRec)).
+						Mul(tmp.Material.Emission(tmp)).
 						MulScalar(w),
 				)
 
@@ -222,8 +230,8 @@ func ClampFireflies(c color.Color, maxLuminance float64) color.Color {
 }
 
 // returns a random unit vector in the hemisphere of a normal
-func RandomInHemisphere(normal vec3.Vec3) vec3.Vec3 {
-	inUnitSphere := vec3.RandomInUnitSphere()
+func RandomInHemisphere(normal vec3.Vec3, rng *rand.Rand) vec3.Vec3 {
+	inUnitSphere := vec3.RandomInUnitSphere(rng)
 	if inUnitSphere.Dot(normal) > 0.0 {
 		return inUnitSphere
 	}

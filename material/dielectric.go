@@ -49,7 +49,7 @@ func (d Dielectric) Scatter(
 	cannotRefract := refractionRatio*sinTheta > 1.0
 	var direction vec3.Vec3
 
-	if cannotRefract || reflectance(cosTheta, refractionRatio) > rand.Float64() {
+	if cannotRefract || reflectance(cosTheta, refractionRatio) > rng.Float64() {
 		direction = vec3.Reflect(unitDir, rec.Normal)
 	} else {
 		direction = vec3.Refract(unitDir, rec.Normal, refractionRatio)

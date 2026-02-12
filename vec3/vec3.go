@@ -9,8 +9,8 @@ type Vec3 struct {
 	X, Y, Z float64
 }
 
-func randFloat(min, max float64) float64 {
-	return min + rand.Float64()*(max-min)
+func randFloat(rng *rand.Rand, min, max float64) float64 {
+	return min + rng.Float64()*(max-min)
 }
 
 func New(x, y, z float64) Vec3 {
@@ -78,12 +78,12 @@ func (v Vec3) Normalize() Vec3 {
 	return v.DivScalar((v.Length()))
 }
 
-func RandomInUnitSphere() Vec3 {
+func RandomInUnitSphere(rng *rand.Rand) Vec3 {
 	for {
 		p := New(
-			randFloat(-1, 1),
-			randFloat(-1, 1),
-			randFloat(-1, 1),
+			randFloat(rng, -1, 1),
+			randFloat(rng, -1, 1),
+			randFloat(rng, -1, 1),
 		)
 		if p.LengthSquared() < 1 {
 			return p
@@ -91,8 +91,8 @@ func RandomInUnitSphere() Vec3 {
 	}
 }
 
-func RandomUnitVector() Vec3 {
-	return RandomInUnitSphere().Normalize()
+func RandomUnitVector(rng *rand.Rand) Vec3 {
+	return RandomInUnitSphere(rng).Normalize()
 }
 
 func Reflect(v, n Vec3) Vec3 {
