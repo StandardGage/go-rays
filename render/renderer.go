@@ -1,6 +1,7 @@
 package render
 
 import (
+	"context"
 	"fmt"
 	"gorays/color"
 	"gorays/core"
@@ -146,8 +147,8 @@ type TileResult struct {
 type TileCompleteFunc func(result TileResult)
 
 // RenderWithCallback renders the scene and invokes onTile after each tile completes.
-// Returns the full pixel buffer when all tiles are done.
-func (r Renderer) RenderWithCallback(camera core.Camera, sc scene.Scene, onTile TileCompleteFunc) []color.Color {
+// The context can be cancelled to stop dispatching new tiles; in-progress tiles will finish.
+func (r Renderer) RenderWithCallback(ctx context.Context, camera core.Camera, sc scene.Scene, onTile TileCompleteFunc) []color.Color {
 	pixels := make([]color.Color, r.Width*r.Height)
 
 	tiles := r.makeTiles()
@@ -201,6 +202,12 @@ func (r Renderer) RenderWithCallback(camera core.Camera, sc scene.Scene, onTile 
 	go func() {
 		total := uint32(len(tiles))
 		for {
+			select {
+			case <-ctx.Done():
+				fmt.Fprintf(os.Stderr, "\n")
+				return
+			default:
+			}
 			done := atomic.LoadUint32(&completed)
 			fmt.Fprintf(os.Stderr, "\rProgress: %d / %d tiles", done, total)
 			if done >= total {
@@ -211,14 +218,24 @@ func (r Renderer) RenderWithCallback(camera core.Camera, sc scene.Scene, onTile 
 		}
 	}()
 
-	// Dispatch tiles
+	// Dispatch tiles (cancellable)
+dispatch:
 	for _, tile := range tiles {
-		jobs <- tile
+		select {
+		case <-ctx.Done():
+			break dispatch
+		case jobs <- tile:
+		}
 	}
 	close(jobs)
 	wg.Wait()
 
-	fmt.Fprintf(os.Stderr, "Render finished in %v\n", time.Since(start))
+	if ctx.Err() != nil {
+		fmt.Fprintf(os.Stderr, "Render cancelled after %v (%d/%d tiles)\n",
+			time.Since(start), atomic.LoadUint32(&completed), uint32(len(tiles)))
+	} else {
+		fmt.Fprintf(os.Stderr, "Render finished in %v\n", time.Since(start))
+	}
 
 	return pixels
 }

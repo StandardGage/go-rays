@@ -1,17 +1,29 @@
 let canvas, ctx;
 let tilesCompleted = 0;
 let totalTiles = 0;
+let rendering = false;
 
 document.addEventListener("DOMContentLoaded", () => {
     canvas = document.getElementById("render-canvas");
     ctx = canvas.getContext("2d");
 
-    document.getElementById("render-btn").addEventListener("click", startRender);
+    document.getElementById("render-btn").addEventListener("click", toggleRender);
 
     window.runtime.EventsOn("tile:complete", onTileComplete);
     window.runtime.EventsOn("render:complete", onRenderComplete);
     window.runtime.EventsOn("render:error", onRenderError);
 });
+
+async function toggleRender() {
+    if (rendering) {
+        const btn = document.getElementById("render-btn");
+        btn.disabled = true;
+        btn.textContent = "Stopping...";
+        await window.go.main.App.StopRender();
+    } else {
+        startRender();
+    }
+}
 
 async function startRender() {
     const config = {
@@ -29,8 +41,8 @@ async function startRender() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     const btn = document.getElementById("render-btn");
-    btn.disabled = true;
-    btn.textContent = "Rendering...";
+    btn.textContent = "Stop Render";
+    rendering = true;
 
     tilesCompleted = 0;
     updateProgress(0, 0);
@@ -58,10 +70,19 @@ function onTileComplete(evt) {
 function onRenderComplete() {
     const btn = document.getElementById("render-btn");
     btn.disabled = false;
-    btn.textContent = "Start Render";
+    rendering = false;
 
     if (document.getElementById("progress-text").textContent.indexOf("Error") === -1) {
-        document.getElementById("progress-text").textContent = "Complete!";
+        if (tilesCompleted < totalTiles && totalTiles > 0) {
+            btn.textContent = "Start Render";
+            document.getElementById("progress-text").textContent =
+                "Stopped (" + tilesCompleted + " / " + totalTiles + " tiles)";
+        } else {
+            btn.textContent = "Start Render";
+            document.getElementById("progress-text").textContent = "Complete!";
+        }
+    } else {
+        btn.textContent = "Start Render";
     }
 }
 

@@ -16,9 +16,10 @@ import (
 )
 
 type App struct {
-	ctx       context.Context
-	mu        sync.Mutex
-	rendering bool
+	ctx          context.Context
+	mu           sync.Mutex
+	rendering    bool
+	cancelRender context.CancelFunc
 }
 
 func NewApp() *App {
@@ -59,6 +60,8 @@ func (a *App) StartRender(config RenderConfig) RenderInfo {
 		return RenderInfo{}
 	}
 	a.rendering = true
+	renderCtx, cancel := context.WithCancel(a.ctx)
+	a.cancelRender = cancel
 	a.mu.Unlock()
 
 	if config.Width <= 0 {
@@ -115,11 +118,12 @@ func (a *App) StartRender(config RenderConfig) RenderInfo {
 			}
 			a.mu.Lock()
 			a.rendering = false
+			a.cancelRender = nil
 			a.mu.Unlock()
 			wailsRuntime.EventsEmit(a.ctx, "render:complete", nil)
 		}()
 
-		r.RenderWithCallback(camera, sc, func(result render.TileResult) {
+		r.RenderWithCallback(renderCtx, camera, sc, func(result render.TileResult) {
 			tw := result.X1 - result.X0
 			th := result.Y1 - result.Y0
 			rgba := make([]byte, tw*th*4)
@@ -155,6 +159,14 @@ func (a *App) IsRendering() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.rendering
+}
+
+func (a *App) StopRender() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.cancelRender != nil {
+		a.cancelRender()
+	}
 }
 
 func clampByte(v float64) byte {

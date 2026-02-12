@@ -5,3 +5,5 @@ import {main} from '../models';
 export function IsRendering():Promise<boolean>;
 
 export function StartRender(arg1:main.RenderConfig):Promise<main.RenderInfo>;
+
+export function StopRender():Promise<void>;

@@ -9,3 +9,7 @@ export function IsRendering() {
 export function StartRender(arg1) {
   return window['go']['main']['App']['StartRender'](arg1);
 }
+
+export function StopRender() {
+  return window['go']['main']['App']['StopRender']();
+}
