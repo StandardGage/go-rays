@@ -260,6 +260,21 @@ func OrthonormalBasis(n vec3.Vec3) (u, v, w vec3.Vec3) {
 	return
 }
 
+// RayGBuffer returns the first-hit surface normal and albedo for a primary ray.
+// Both values are noise-free (deterministic), unlike the full path-traced color.
+// Used to build G-buffers for guided denoising.
+func RayGBuffer(r core.Ray, sc *scenepkg.Scene, rng *rand.Rand) (normal vec3.Vec3, albedo color.Color) {
+	var rec core.HitRecord
+	if !sc.World.Hit(r, 0.001, math.Inf(1), &rec) {
+		return r.Direction.Normalize(), sc.Environment.EmitColor(r)
+	}
+	atten, _, ok := rec.Material.Scatter(r, rec, rng)
+	if !ok {
+		return rec.Normal, rec.Material.Emission(rec)
+	}
+	return rec.Normal, atten
+}
+
 func RandomCosineHemisphere(normal vec3.Vec3, rng *rand.Rand) vec3.Vec3 {
 	u, v, w := OrthonormalBasis(normal)
 	dir := RandomCosineDirection(rng)

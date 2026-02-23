@@ -240,6 +240,81 @@ dispatch:
 	return pixels
 }
 
+// GBuffers holds per-pixel surface normals and albedos captured during rendering.
+// Used by the denoiser as edge-stopping guides so it can distinguish geometry
+// boundaries from Monte Carlo noise.
+type GBuffers struct {
+	Normals []vec3.Vec3
+	Albedos []color.Color
+	Width   int
+	Height  int
+}
+
+func (g *GBuffers) normalAt(x, y int) vec3.Vec3 {
+	if x < 0 {
+		x = 0
+	}
+	if x >= g.Width {
+		x = g.Width - 1
+	}
+	if y < 0 {
+		y = 0
+	}
+	if y >= g.Height {
+		y = g.Height - 1
+	}
+	return g.Normals[y*g.Width+x]
+}
+
+func (g *GBuffers) albedoAt(x, y int) color.Color {
+	if x < 0 {
+		x = 0
+	}
+	if x >= g.Width {
+		x = g.Width - 1
+	}
+	if y < 0 {
+		y = 0
+	}
+	if y >= g.Height {
+		y = g.Height - 1
+	}
+	return g.Albedos[y*g.Width+x]
+}
+
+// RenderGBuffers does a fast single-sample primary-ray pass to capture per-pixel
+// normals and albedos. This is very cheap (~1 BVH traversal per pixel) and should
+// be run after the full render completes to populate G-buffers for denoising.
+func (r Renderer) RenderGBuffers(camera core.Camera, sc scene.Scene) GBuffers {
+	normals := make([]vec3.Vec3, r.Width*r.Height)
+	albedos := make([]color.Color, r.Width*r.Height)
+
+	var wg sync.WaitGroup
+	rowCh := make(chan int, r.Height)
+	for i := 0; i < r.NumWorkers; i++ {
+		wg.Add(1)
+		workerRng := rand.New(rand.NewSource(int64(i) * 99991))
+		go func(rng *rand.Rand) {
+			defer wg.Done()
+			for y := range rowCh {
+				for x := 0; x < r.Width; x++ {
+					u := (float64(x) + 0.5) / float64(r.Width)
+					v := (float64(y) + 0.5) / float64(r.Height)
+					ray := camera.GetRay(u, v)
+					normals[y*r.Width+x], albedos[y*r.Width+x] = RayGBuffer(ray, &sc, rng)
+				}
+			}
+		}(workerRng)
+	}
+	for y := 0; y < r.Height; y++ {
+		rowCh <- y
+	}
+	close(rowCh)
+	wg.Wait()
+
+	return GBuffers{Normals: normals, Albedos: albedos, Width: r.Width, Height: r.Height}
+}
+
 // NewRenderer creates a renderer with sensible defaults.
 // width, height: image dimensions
 // samplesPerPixel: number of samples per pixel (default: 100)

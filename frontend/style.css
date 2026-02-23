@@ -96,6 +96,32 @@ body {
     white-space: nowrap;
 }
 
+#denoise-controls {
+    margin-top: 8px;
+}
+
+#denoise-btn {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: #533483;
+    color: white;
+    font-weight: bold;
+    font-size: 14px;
+    margin-top: 4px;
+}
+
+#denoise-btn:hover {
+    background: #6a43a8;
+}
+
+#denoise-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 #canvas-container {
     flex: 1;
     display: flex;

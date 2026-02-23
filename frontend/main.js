@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx = canvas.getContext("2d");
 
     document.getElementById("render-btn").addEventListener("click", toggleRender);
+    document.getElementById("denoise-btn").addEventListener("click", applyDenoise);
 
     window.runtime.EventsOn("tile:complete", onTileComplete);
     window.runtime.EventsOn("render:complete", onRenderComplete);
@@ -46,6 +47,7 @@ async function startRender() {
 
     tilesCompleted = 0;
     updateProgress(0, 0);
+    document.getElementById("denoise-controls").style.display = "none";
 
     const info = await window.go.main.App.StartRender(config);
     totalTiles = info.totalTiles;
@@ -80,6 +82,7 @@ function onRenderComplete() {
         } else {
             btn.textContent = "Start Render";
             document.getElementById("progress-text").textContent = "Complete!";
+            document.getElementById("denoise-controls").style.display = "block";
         }
     } else {
         btn.textContent = "Start Render";
@@ -102,4 +105,21 @@ function updateProgress(done, total) {
     const pct = (done / total * 100).toFixed(1);
     bar.style.width = pct + "%";
     text.textContent = done + " / " + total + " tiles (" + pct + "%)";
+}
+
+async function applyDenoise() {
+    const method = document.getElementById("denoise-method").value;
+    const btn = document.getElementById("denoise-btn");
+    btn.disabled = true;
+    btn.textContent = "Denoising...";
+
+    const ok = await window.go.main.App.ApplyDenoise(method);
+
+    btn.disabled = false;
+    btn.textContent = "Denoise";
+    if (!ok) {
+        document.getElementById("progress-text").textContent = "Denoise failed (no image)";
+    } else {
+        document.getElementById("progress-text").textContent = "Denoised!";
+    }
 }

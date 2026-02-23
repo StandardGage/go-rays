@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"gorays/color"
 	"gorays/core"
 	"gorays/render"
 	"gorays/scene"
@@ -20,6 +21,10 @@ type App struct {
 	mu           sync.Mutex
 	rendering    bool
 	cancelRender context.CancelFunc
+	lastPixels   []color.Color
+	lastGBuf     *render.GBuffers
+	lastWidth    int
+	lastHeight   int
 }
 
 func NewApp() *App {
@@ -60,6 +65,7 @@ func (a *App) StartRender(config RenderConfig) RenderInfo {
 		return RenderInfo{}
 	}
 	a.rendering = true
+	a.lastGBuf = nil
 	renderCtx, cancel := context.WithCancel(a.ctx)
 	a.cancelRender = cancel
 	a.mu.Unlock()
@@ -123,7 +129,7 @@ func (a *App) StartRender(config RenderConfig) RenderInfo {
 			wailsRuntime.EventsEmit(a.ctx, "render:complete", nil)
 		}()
 
-		r.RenderWithCallback(renderCtx, camera, sc, func(result render.TileResult) {
+		pixels := r.RenderWithCallback(renderCtx, camera, sc, func(result render.TileResult) {
 			tw := result.X1 - result.X0
 			th := result.Y1 - result.Y0
 			rgba := make([]byte, tw*th*4)
@@ -150,6 +156,21 @@ func (a *App) StartRender(config RenderConfig) RenderInfo {
 			}
 			wailsRuntime.EventsEmit(a.ctx, "tile:complete", evt)
 		})
+
+		// Capture G-buffers for guided denoising (fast: 1 ray/pixel, no bouncing).
+		// Only do this when the render completed normally, not when cancelled.
+		var gbuf *render.GBuffers
+		if renderCtx.Err() == nil {
+			g := r.RenderGBuffers(camera, sc)
+			gbuf = &g
+		}
+
+		a.mu.Lock()
+		a.lastPixels = pixels
+		a.lastGBuf = gbuf
+		a.lastWidth = config.Width
+		a.lastHeight = config.Height
+		a.mu.Unlock()
 	}()
 
 	return info
@@ -167,6 +188,73 @@ func (a *App) StopRender() {
 	if a.cancelRender != nil {
 		a.cancelRender()
 	}
+}
+
+// ApplyDenoise runs the selected denoiser on the last rendered image.
+// method: "bilateral" or "nlm"
+func (a *App) ApplyDenoise(method string) bool {
+	a.mu.Lock()
+	if a.rendering || a.lastPixels == nil {
+		a.mu.Unlock()
+		return false
+	}
+	pixels := a.lastPixels
+	gbuf := a.lastGBuf
+	width := a.lastWidth
+	height := a.lastHeight
+	a.mu.Unlock()
+
+	var denoised []color.Color
+	switch method {
+	case "oidn":
+		d, err := render.DenoiseOIDN(pixels, width, height, gbuf)
+		if err != nil {
+			wailsRuntime.EventsEmit(a.ctx, "render:error", "OIDN: "+err.Error())
+			return false
+		}
+		denoised = d
+	case "nlm", "atrous":
+		opts := render.DefaultATrousOptions()
+		opts.GBuf = gbuf
+		denoised = render.Denoise(pixels, width, height, opts)
+	default:
+		denoised = render.Denoise(pixels, width, height, render.DefaultBilateralOptions())
+	}
+
+	tileSize := 16
+	for y0 := 0; y0 < height; y0 += tileSize {
+		for x0 := 0; x0 < width; x0 += tileSize {
+			x1 := min(x0+tileSize, width)
+			y1 := min(y0+tileSize, height)
+			tw := x1 - x0
+			th := y1 - y0
+			rgba := make([]byte, tw*th*4)
+
+			for ty := 0; ty < th; ty++ {
+				srcRow := ty
+				dstRow := th - 1 - ty
+				for tx := 0; tx < tw; tx++ {
+					c := denoised[(y0+srcRow)*width+(x0+tx)]
+					idx := (dstRow*tw + tx) * 4
+					rgba[idx+0] = clampByte(c.X)
+					rgba[idx+1] = clampByte(c.Y)
+					rgba[idx+2] = clampByte(c.Z)
+					rgba[idx+3] = 255
+				}
+			}
+
+			evt := TileEvent{
+				X0:     x0,
+				Y0:     height - y1,
+				Width:  tw,
+				Height: th,
+				RGBA:   base64.StdEncoding.EncodeToString(rgba),
+			}
+			wailsRuntime.EventsEmit(a.ctx, "tile:complete", evt)
+		}
+	}
+
+	return true
 }
 
 func clampByte(v float64) byte {
