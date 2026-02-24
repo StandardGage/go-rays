@@ -6,6 +6,10 @@ export function ApplyDenoise(arg1:string):Promise<boolean>;
 
 export function IsRendering():Promise<boolean>;
 
+export function PauseRender():Promise<void>;
+
+export function ResumeRender():Promise<void>;
+
 export function StartRender(arg1:main.RenderConfig):Promise<main.RenderInfo>;
 
 export function StopRender():Promise<void>;

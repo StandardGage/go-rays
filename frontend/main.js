@@ -2,12 +2,14 @@ let canvas, ctx;
 let tilesCompleted = 0;
 let totalTiles = 0;
 let rendering = false;
+let paused = false;
 
 document.addEventListener("DOMContentLoaded", () => {
     canvas = document.getElementById("render-canvas");
     ctx = canvas.getContext("2d");
 
     document.getElementById("render-btn").addEventListener("click", toggleRender);
+    document.getElementById("pause-btn").addEventListener("click", togglePause);
     document.getElementById("denoise-btn").addEventListener("click", applyDenoise);
 
     window.runtime.EventsOn("tile:complete", onTileComplete);
@@ -23,6 +25,19 @@ async function toggleRender() {
         await window.go.main.App.StopRender();
     } else {
         startRender();
+    }
+}
+
+async function togglePause() {
+    const btn = document.getElementById("pause-btn");
+    if (paused) {
+        await window.go.main.App.ResumeRender();
+        paused = false;
+        btn.textContent = "Pause";
+    } else {
+        await window.go.main.App.PauseRender();
+        paused = true;
+        btn.textContent = "Resume";
     }
 }
 
@@ -44,6 +59,11 @@ async function startRender() {
     const btn = document.getElementById("render-btn");
     btn.textContent = "Stop Render";
     rendering = true;
+    paused = false;
+
+    const pauseBtn = document.getElementById("pause-btn");
+    pauseBtn.textContent = "Pause";
+    pauseBtn.style.display = "inline-block";
 
     tilesCompleted = 0;
     updateProgress(0, 0);
@@ -73,6 +93,11 @@ function onRenderComplete() {
     const btn = document.getElementById("render-btn");
     btn.disabled = false;
     rendering = false;
+    paused = false;
+
+    const pauseBtn = document.getElementById("pause-btn");
+    pauseBtn.style.display = "none";
+    pauseBtn.textContent = "Pause";
 
     if (document.getElementById("progress-text").textContent.indexOf("Error") === -1) {
         if (tilesCompleted < totalTiles && totalTiles > 0) {

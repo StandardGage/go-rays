@@ -41,7 +41,10 @@
                     <option value="32">32</option>
                 </select>
             </div>
-            <button id="render-btn">Start Render</button>
+            <div id="render-buttons">
+                <button id="render-btn">Start Render</button>
+                <button id="pause-btn" style="display:none;">Pause</button>
+            </div>
             <div id="progress">
                 <div id="progress-bar"></div>
                 <span id="progress-text">Ready</span>
@@ -50,6 +53,7 @@
                 <div class="control-group">
                     <label for="denoise-method">Denoise</label>
                     <select id="denoise-method">
+                        <option value="none">None (show original)</option>
                         <option value="bilateral">Bilateral (Fast)</option>
                         <option value="nlm">A-Trous Wavelet (Quality)</option>
                         <option value="oidn">OIDN Neural (requires install)</option>

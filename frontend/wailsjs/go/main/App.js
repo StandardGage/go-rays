@@ -10,6 +10,14 @@ export function IsRendering() {
   return window['go']['main']['App']['IsRendering']();
 }
 
+export function PauseRender() {
+  return window['go']['main']['App']['PauseRender']();
+}
+
+export function ResumeRender() {
+  return window['go']['main']['App']['ResumeRender']();
+}
+
 export function StartRender(arg1) {
   return window['go']['main']['App']['StartRender'](arg1);
 }

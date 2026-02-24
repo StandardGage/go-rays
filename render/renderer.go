@@ -28,6 +28,9 @@ type Renderer struct {
 	MaxLightDepth   int
 	TileSize        int
 	NumWorkers      int
+	// PauseGate, if non-nil, is called by each worker between tiles.
+	// It should block while rendering is paused and return when resumed.
+	PauseGate func()
 }
 
 // renders the scene using multiple workers and tiles
@@ -193,6 +196,11 @@ func (r Renderer) RenderWithCallback(ctx context.Context, camera core.Camera, sc
 						X1: tile.X1, Y1: tile.Y1,
 						Pixels: tilePx,
 					})
+				}
+
+				// Block here (between tiles) while rendering is paused.
+				if r.PauseGate != nil {
+					r.PauseGate()
 				}
 			}
 		}(w)

@@ -25,10 +25,16 @@ type App struct {
 	lastGBuf     *render.GBuffers
 	lastWidth    int
 	lastHeight   int
+
+	pauseMu   sync.Mutex
+	pauseCond *sync.Cond
+	paused    bool
 }
 
 func NewApp() *App {
-	return &App{}
+	a := &App{}
+	a.pauseCond = sync.NewCond(&a.pauseMu)
+	return a
 }
 
 func (a *App) startup(ctx context.Context) {
@@ -116,8 +122,22 @@ func (a *App) StartRender(config RenderConfig) RenderInfo {
 
 	fmt.Fprintf(os.Stderr, "Scene: World=%v, Env=%v, Lights=%d\n", sc.World != nil, sc.Environment != nil, len(sc.Lights))
 
+	r.PauseGate = func() {
+		a.pauseMu.Lock()
+		for a.paused {
+			a.pauseCond.Wait()
+		}
+		a.pauseMu.Unlock()
+	}
+
 	go func() {
 		defer func() {
+			// Unblock any paused workers before marking render as done.
+			a.pauseMu.Lock()
+			a.paused = false
+			a.pauseCond.Broadcast()
+			a.pauseMu.Unlock()
+
 			if rec := recover(); rec != nil {
 				fmt.Fprintf(os.Stderr, "Render panic: %v\n", rec)
 				wailsRuntime.EventsEmit(a.ctx, "render:error", fmt.Sprintf("%v", rec))
@@ -184,10 +204,35 @@ func (a *App) IsRendering() bool {
 
 func (a *App) StopRender() {
 	a.mu.Lock()
-	defer a.mu.Unlock()
 	if a.cancelRender != nil {
 		a.cancelRender()
 	}
+	a.mu.Unlock()
+
+	// Unblock paused workers so they notice the cancelled context and exit.
+	a.pauseMu.Lock()
+	a.paused = false
+	a.pauseCond.Broadcast()
+	a.pauseMu.Unlock()
+}
+
+func (a *App) PauseRender() {
+	a.mu.Lock()
+	rendering := a.rendering
+	a.mu.Unlock()
+	if !rendering {
+		return
+	}
+	a.pauseMu.Lock()
+	a.paused = true
+	a.pauseMu.Unlock()
+}
+
+func (a *App) ResumeRender() {
+	a.pauseMu.Lock()
+	a.paused = false
+	a.pauseCond.Broadcast()
+	a.pauseMu.Unlock()
 }
 
 // ApplyDenoise runs the selected denoiser on the last rendered image.
@@ -206,6 +251,8 @@ func (a *App) ApplyDenoise(method string) bool {
 
 	var denoised []color.Color
 	switch method {
+	case "none":
+		denoised = pixels
 	case "oidn":
 		d, err := render.DenoiseOIDN(pixels, width, height, gbuf)
 		if err != nil {
