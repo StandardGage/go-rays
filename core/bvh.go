@@ -15,6 +15,11 @@ func NewBVH(objects []Hittable) Hittable {
 }
 
 func buildBVH(objects []Hittable, start, end int) Hittable {
+	n := end - start
+	if n == 0 {
+		return (*BVHNode)(nil)
+	}
+
 	axis := rand.Intn(3)
 
 	sort.Slice(objects[start:end], func(i, j int) bool {
@@ -22,8 +27,6 @@ func buildBVH(objects []Hittable, start, end int) Hittable {
 		boxB := objects[start+j].BoundingBox()
 		return boxA.Min.Axis(axis) < boxB.Min.Axis(axis)
 	})
-
-	n := end - start
 
 	var left, right Hittable
 

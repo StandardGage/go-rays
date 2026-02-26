@@ -21,8 +21,8 @@ func main() {
 
 	err := wails.Run(&options.App{
 		Title:  "Go Path Tracer",
-		Width:  960,
-		Height: 700,
+		Width:  1200,
+		Height: 750,
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},

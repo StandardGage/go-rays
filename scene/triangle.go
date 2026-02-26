@@ -12,26 +12,34 @@ type Triangle struct {
 	BBox       core.AABB
 }
 
+const aabbPad = 1e-4
+
 func NewTriangle(v0, v1, v2 vec3.Vec3, material core.Material) *Triangle {
-	min := vec3.New(
+	minV := vec3.New(
 		math.Min(v0.X, math.Min(v1.X, v2.X)),
 		math.Min(v0.Y, math.Min(v1.Y, v2.Y)),
 		math.Min(v0.Z, math.Min(v1.Z, v2.Z)),
 	)
-	max := vec3.New(
+	maxV := vec3.New(
 		math.Max(v0.X, math.Max(v1.X, v2.X)),
 		math.Max(v0.Y, math.Max(v1.Y, v2.Y)),
 		math.Max(v0.Z, math.Max(v1.Z, v2.Z)),
 	)
+	if maxV.X-minV.X < aabbPad {
+		maxV.X = minV.X + aabbPad
+	}
+	if maxV.Y-minV.Y < aabbPad {
+		maxV.Y = minV.Y + aabbPad
+	}
+	if maxV.Z-minV.Z < aabbPad {
+		maxV.Z = minV.Z + aabbPad
+	}
 	return &Triangle{
 		V0:       v0,
 		V1:       v1,
 		V2:       v2,
 		Material: material,
-		BBox: core.AABB{
-			Min: min,
-			Max: max,
-		},
+		BBox:     core.AABB{Min: minV, Max: maxV},
 	}
 }
 

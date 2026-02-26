@@ -8,42 +8,61 @@
 </head>
 <body>
     <div id="app">
-        <div id="sidebar">
+        <!-- LEFT SIDEBAR: render controls + camera + render buttons -->
+        <div id="left-sidebar">
             <h2>Go Path Tracer</h2>
+
+            <div class="section-label">Render</div>
             <div class="control-group">
-                <label for="scene-select">Scene</label>
-                <select id="scene-select">
-                    <option value="triangle_plane">Triangle Plane</option>
-                    <option value="cornell">Cornell Box</option>
-                </select>
-            </div>
-            <div class="control-group">
-                <label for="width-input">Width</label>
+                <label>Width</label>
                 <input id="width-input" type="number" value="400" min="100" max="1920" step="100">
             </div>
             <div class="control-group">
-                <label for="height-input">Height</label>
+                <label>Height</label>
                 <input id="height-input" type="number" value="400" min="100" max="1080" step="100">
             </div>
             <div class="control-group">
-                <label for="spp-input">Samples/Pixel</label>
+                <label>Samples/Pixel</label>
                 <input id="spp-input" type="number" value="100" min="1" max="4096" step="1">
             </div>
             <div class="control-group">
-                <label for="depth-input">Max Depth</label>
+                <label>Max Depth</label>
                 <input id="depth-input" type="number" value="30" min="1" max="100">
             </div>
             <div class="control-group">
-                <label for="tile-input">Tile Size</label>
+                <label>Tile Size</label>
                 <select id="tile-input">
                     <option value="8">8</option>
                     <option value="16" selected>16</option>
                     <option value="32">32</option>
                 </select>
             </div>
+
+            <div class="section-label">Camera</div>
+            <div class="control-group">
+                <label>From (X Y Z)</label>
+                <div class="xyz-row">
+                    <input id="cam-from-x" type="number" value="-3" step="0.5">
+                    <input id="cam-from-y" type="number" value="1.2" step="0.5">
+                    <input id="cam-from-z" type="number" value="-6" step="0.5">
+                </div>
+            </div>
+            <div class="control-group">
+                <label>At (X Y Z)</label>
+                <div class="xyz-row">
+                    <input id="cam-at-x" type="number" value="0" step="0.5">
+                    <input id="cam-at-y" type="number" value="0.9" step="0.5">
+                    <input id="cam-at-z" type="number" value="0" step="0.5">
+                </div>
+            </div>
+            <div class="control-group">
+                <label>FOV (degrees)</label>
+                <input id="cam-fov" type="number" value="55" min="10" max="120">
+            </div>
+
             <div id="render-buttons">
-                <button id="render-btn">Start Render</button>
-                <button id="pause-btn" style="display:none;">Pause</button>
+                <button id="render-btn" onclick="toggleRender()">Start Render</button>
+                <button id="pause-btn" style="display:none;" onclick="togglePause()">Pause</button>
             </div>
             <div id="progress">
                 <div id="progress-bar"></div>
@@ -51,21 +70,64 @@
             </div>
             <div id="denoise-controls" style="display: none;">
                 <div class="control-group">
-                    <label for="denoise-method">Denoise</label>
+                    <label>Denoise</label>
                     <select id="denoise-method">
-                        <option value="none">None (show original)</option>
+                        <option value="none">None (original)</option>
                         <option value="bilateral">Bilateral (Fast)</option>
                         <option value="nlm">A-Trous Wavelet (Quality)</option>
-                        <option value="oidn">OIDN Neural (requires install)</option>
+                        <option value="oidn">OIDN Neural</option>
                     </select>
                 </div>
-                <button id="denoise-btn">Denoise</button>
+                <button id="denoise-btn" onclick="applyDenoise()">Denoise</button>
             </div>
         </div>
+
+        <!-- CENTER: canvas -->
         <div id="canvas-container">
             <canvas id="render-canvas"></canvas>
         </div>
+
+        <!-- RIGHT SIDEBAR: scene objects -->
+        <div id="right-sidebar">
+            <div id="right-sidebar-header">
+                <span class="section-label" style="margin:0;">Scene</span>
+                <div style="display:flex;gap:6px;">
+                    <div class="add-object-wrapper">
+                        <button class="add-btn preset-btn" onclick="togglePresetMenu()">Preset ▾</button>
+                        <div id="preset-menu" class="add-menu" style="display:none;">
+                            <div class="add-menu-item" onclick="loadPreset('cornell')">Cornell Box</div>
+                            <div class="add-menu-item" onclick="loadPreset('triangle_plane')">Triangle Plane</div>
+                        </div>
+                    </div>
+                    <div class="add-object-wrapper">
+                        <button id="add-btn" class="add-btn" onclick="toggleAddMenu()">+ Add ▾</button>
+                        <div id="add-menu" class="add-menu" style="display:none;">
+                            <div class="add-menu-item" onclick="addBuiltinObject('sphere')">Sphere</div>
+                            <div class="add-menu-item" onclick="addBuiltinObject('box')">Box</div>
+                            <div class="add-menu-item" onclick="addBuiltinObject('plane')">Plane</div>
+                            <div class="add-menu-item" onclick="addBuiltinObject('rect')">Rectangle</div>
+                            <div class="add-menu-divider"></div>
+                            <div class="add-menu-item" onclick="loadObjFile()">Load OBJ...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-group" style="padding: 8px 12px 4px;">
+                <label>Environment</label>
+                <select id="env-select" onchange="setEnvironment(this.value)">
+                    <option value="sky_default">Default Sky</option>
+                    <option value="sky_outdoor">Outdoor Day</option>
+                    <option value="sky_soft">Soft Day</option>
+                    <option value="sky_sunset">Sunset</option>
+                    <option value="black">Black (No BG)</option>
+                </select>
+            </div>
+
+            <div id="object-list"></div>
+        </div>
     </div>
+
     <script src="wailsjs/runtime/runtime.js"></script>
     <script src="main.js"></script>
 </body>

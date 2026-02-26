@@ -7,7 +7,6 @@ import (
 	"gorays/color"
 	"gorays/core"
 	"gorays/render"
-	"gorays/scene"
 	"gorays/vec3"
 	"math"
 	"os"
@@ -29,10 +28,19 @@ type App struct {
 	pauseMu   sync.Mutex
 	pauseCond *sync.Cond
 	paused    bool
+
+	// Scene state (protected by mu)
+	sceneObjects []SceneObjectDef
+	objContents  map[string]string // OBJ file content by object ID
+	environment  string            // "black" | "sky_default" | "sky_outdoor" | "sky_soft" | "sky_sunset"
+	nextID       int
 }
 
 func NewApp() *App {
-	a := &App{}
+	a := &App{
+		objContents: make(map[string]string),
+		environment: "sky_default",
+	}
 	a.pauseCond = sync.NewCond(&a.pauseMu)
 	return a
 }
@@ -41,13 +49,286 @@ func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 }
 
+// ─── Presets ─────────────────────────────────────────────────────────────────
+
+// PresetResult returns the full scene state that a preset sets.
+type PresetResult struct {
+	Objects     []SceneObjectDef `json:"objects"`
+	Environment string           `json:"environment"`
+	Camera      CameraConfig     `json:"camera"`
+}
+
+// LoadPreset replaces the current scene with a named preset and returns it.
+// name: "cornell" | "triangle_plane"
+func (a *App) LoadPreset(name string) (PresetResult, error) {
+	var objs []SceneObjectDef
+	var env string
+	var cam CameraConfig
+
+	switch name {
+	case "cornell":
+		objs = cornellBoxPreset()
+		env = "black"
+		cam = CameraConfig{From: [3]float64{278, 278, -800}, At: [3]float64{278, 278, 0}, FOV: 40}
+	case "triangle_plane":
+		objs = trianglePlanePreset()
+		env = "sky_outdoor"
+		cam = CameraConfig{From: [3]float64{-3, 1.2, -6}, At: [3]float64{0, 0.9, 0}, FOV: 55}
+	default:
+		return PresetResult{}, fmt.Errorf("unknown preset: %s", name)
+	}
+
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	// Assign fresh IDs to all preset objects.
+	for i := range objs {
+		a.nextID++
+		objs[i].ID = fmt.Sprintf("%d", a.nextID)
+	}
+
+	a.sceneObjects = objs
+	a.objContents = make(map[string]string)
+	a.environment = env
+
+	return PresetResult{Objects: objs, Environment: env, Camera: cam}, nil
+}
+
+// cornellBoxPreset returns SceneObjectDefs matching the classic Cornell Box.
+// Rect orientation: rotation=(0,0,90) makes edge1 point along +Y (left/right walls);
+// rotation=(-90,0,0) makes edge2 point along +Y (back/front walls).
+func cornellBoxPreset() []SceneObjectDef {
+	white := MaterialConfig{Type: "lambertian", Color: [3]float64{0.73, 0.73, 0.73}}
+	return []SceneObjectDef{
+		// Area light (ceiling emitter)
+		{Type: "rect", Name: "Light", Position: [3]float64{200, 554, 0}, Scale: 1,
+			Size: [3]float64{130, 0, 105}, Material: MaterialConfig{Type: "emissive", Color: [3]float64{1, 1, 1}, Intensity: 40}},
+		// Metal sphere
+		{Type: "sphere", Name: "Metal Sphere", Position: [3]float64{190, 420, 190}, Scale: 1,
+			Radius: 90, Material: MaterialConfig{Type: "metal", Color: [3]float64{0.8, 0.8, 0.9}, Fuzz: 0}},
+		// White sphere
+		{Type: "sphere", Name: "White Sphere", Position: [3]float64{190, 90, 190}, Scale: 1,
+			Radius: 90, Material: white},
+		// Glass box
+		{Type: "box", Name: "Glass Box", Position: [3]float64{350, 0, 350}, Scale: 1,
+			Size: [3]float64{120, 300, 120}, Rotation: [3]float64{0, 15, 0},
+			Material: MaterialConfig{Type: "dielectric", RefIdx: 1.5}},
+		// Floor
+		{Type: "rect", Name: "Floor", Position: [3]float64{0, 0, -1000}, Scale: 1,
+			Size: [3]float64{555, 0, 1555}, Material: white},
+		// Ceiling
+		{Type: "rect", Name: "Ceiling", Position: [3]float64{0, 555, -1000}, Scale: 1,
+			Size: [3]float64{555, 0, 1555}, Material: white},
+		// Left wall (green) — rotation Z+90° rotates edge1 from +X to +Y
+		{Type: "rect", Name: "Left Wall (Green)", Position: [3]float64{0, 0, -1000}, Scale: 1,
+			Rotation: [3]float64{0, 0, 90}, Size: [3]float64{555, 0, 1555},
+			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.12, 0.45, 0.15}}},
+		// Right wall (red)
+		{Type: "rect", Name: "Right Wall (Red)", Position: [3]float64{555, 0, -1000}, Scale: 1,
+			Rotation: [3]float64{0, 0, 90}, Size: [3]float64{555, 0, 1555},
+			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.65, 0.05, 0.05}}},
+		// Back wall — rotation X-90° rotates edge2 from +Z to +Y
+		{Type: "rect", Name: "Back Wall", Position: [3]float64{0, 0, 555}, Scale: 1,
+			Rotation: [3]float64{-90, 0, 0}, Size: [3]float64{555, 0, 555},
+			Material: white},
+		// Front wall (behind camera, closes the box)
+		{Type: "rect", Name: "Front Wall", Position: [3]float64{0, 0, -1000}, Scale: 1,
+			Rotation: [3]float64{-90, 0, 0}, Size: [3]float64{555, 0, 555},
+			Material: white},
+	}
+}
+
+// trianglePlanePreset returns SceneObjectDefs matching the open-air Triangle Plane scene.
+func trianglePlanePreset() []SceneObjectDef {
+	return []SceneObjectDef{
+		// Ground plane
+		{Type: "plane", Name: "Ground", Scale: 1,
+			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.3, 0.7, 0.3}}},
+		// Triangle (world-space vertices stored directly)
+		{Type: "triangle", Name: "Triangle", Scale: 1,
+			Vertices: [3][3]float64{{-0.6, 0, 0.2}, {0.6, 0, 0.2}, {0, 1.2, 0.2}},
+			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.2, 0.6, 0.9}}},
+		// Orange box
+		{Type: "box", Name: "Orange Box", Position: [3]float64{-2, 0, -0.2}, Scale: 1,
+			Size: [3]float64{0.8, 0.8, 0.8}, Rotation: [3]float64{0, 20, 0},
+			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.85, 0.35, 0.25}}},
+		// Metal sphere
+		{Type: "sphere", Name: "Metal Sphere", Position: [3]float64{1.7, 0.5, 0.2}, Scale: 1,
+			Radius: 0.5, Material: MaterialConfig{Type: "metal", Color: [3]float64{0.9, 0.9, 0.95}, Fuzz: 0.05}},
+	}
+}
+
+// ─── Scene object management ─────────────────────────────────────────────────
+
+func (a *App) GetSceneObjects() []SceneObjectDef {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	out := make([]SceneObjectDef, len(a.sceneObjects))
+	copy(out, a.sceneObjects)
+	return out
+}
+
+func (a *App) GetEnvironment() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.environment
+}
+
+func (a *App) SetEnvironment(env string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.environment = env
+}
+
+func (a *App) AddBuiltinObject(objType string) SceneObjectDef {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	a.nextID++
+	id := fmt.Sprintf("%d", a.nextID)
+
+	gray := MaterialConfig{Type: "lambertian", Color: [3]float64{0.5, 0.5, 0.5}}
+
+	var def SceneObjectDef
+	switch objType {
+	case "sphere":
+		def = SceneObjectDef{
+			ID:       id,
+			Type:     "sphere",
+			Name:     fmt.Sprintf("Sphere %d", a.nextID),
+			Position: [3]float64{0, 0.5, 0},
+			Scale:    1.0,
+			Radius:   0.5,
+			Material: gray,
+		}
+	case "box":
+		def = SceneObjectDef{
+			ID:       id,
+			Type:     "box",
+			Name:     fmt.Sprintf("Box %d", a.nextID),
+			Position: [3]float64{0, 0, 0},
+			Scale:    1.0,
+			Size:     [3]float64{1, 1, 1},
+			Material: gray,
+		}
+	case "plane":
+		def = SceneObjectDef{
+			ID:       id,
+			Type:     "plane",
+			Name:     fmt.Sprintf("Plane %d", a.nextID),
+			Position: [3]float64{0, 0, 0},
+			Scale:    1.0,
+			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.3, 0.6, 0.3}},
+		}
+	case "rect":
+		def = SceneObjectDef{
+			ID:       id,
+			Type:     "rect",
+			Name:     fmt.Sprintf("Rect %d", a.nextID),
+			Position: [3]float64{0, 0, 0},
+			Scale:    1.0,
+			Size:     [3]float64{1, 0, 1}, // Size[0]=width, Size[1]=height (Z)
+			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.8, 0.8, 0.8}},
+		}
+	default:
+		def = SceneObjectDef{
+			ID:       id,
+			Type:     "sphere",
+			Name:     fmt.Sprintf("Object %d", a.nextID),
+			Position: [3]float64{0, 0.5, 0},
+			Scale:    1.0,
+			Radius:   0.5,
+			Material: gray,
+		}
+	}
+
+	a.sceneObjects = append(a.sceneObjects, def)
+	return def
+}
+
+func (a *App) OpenAndAddObjFile() (SceneObjectDef, error) {
+	path, err := wailsRuntime.OpenFileDialog(a.ctx, wailsRuntime.OpenDialogOptions{
+		Title: "Open OBJ File",
+		Filters: []wailsRuntime.FileFilter{
+			{DisplayName: "OBJ Files (*.obj)", Pattern: "*.obj"},
+		},
+	})
+	if err != nil {
+		return SceneObjectDef{}, err
+	}
+	if path == "" {
+		return SceneObjectDef{}, fmt.Errorf("cancelled")
+	}
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return SceneObjectDef{}, fmt.Errorf("read file: %w", err)
+	}
+
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	a.nextID++
+	id := fmt.Sprintf("%d", a.nextID)
+
+	// Extract filename without extension for the default name.
+	name := path
+	for i := len(path) - 1; i >= 0; i-- {
+		if path[i] == '/' || path[i] == '\\' {
+			name = path[i+1:]
+			break
+		}
+	}
+	if dot := len(name) - 4; dot > 0 && name[dot:] == ".obj" {
+		name = name[:dot]
+	}
+
+	def := SceneObjectDef{
+		ID:       id,
+		Type:     "obj",
+		Name:     name,
+		Position: [3]float64{0, 0, 0},
+		Scale:    1.0,
+		Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.7, 0.7, 0.7}},
+	}
+
+	a.objContents[id] = string(data)
+	a.sceneObjects = append(a.sceneObjects, def)
+	return def, nil
+}
+
+func (a *App) UpdateObject(def SceneObjectDef) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for i, obj := range a.sceneObjects {
+		if obj.ID == def.ID {
+			a.sceneObjects[i] = def
+			return
+		}
+	}
+}
+
+func (a *App) RemoveObject(id string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for i, obj := range a.sceneObjects {
+		if obj.ID == id {
+			a.sceneObjects = append(a.sceneObjects[:i], a.sceneObjects[i+1:]...)
+			delete(a.objContents, id)
+			return
+		}
+	}
+}
+
+// ─── Rendering ───────────────────────────────────────────────────────────────
+
 type RenderConfig struct {
-	Width           int    `json:"width"`
-	Height          int    `json:"height"`
-	SamplesPerPixel int    `json:"samplesPerPixel"`
-	MaxDepth        int    `json:"maxDepth"`
-	Scene           string `json:"scene"`
-	TileSize        int    `json:"tileSize"`
+	Width           int          `json:"width"`
+	Height          int          `json:"height"`
+	SamplesPerPixel int          `json:"samplesPerPixel"`
+	MaxDepth        int          `json:"maxDepth"`
+	TileSize        int          `json:"tileSize"`
+	Camera          CameraConfig `json:"camera"`
 }
 
 type TileEvent struct {
@@ -59,21 +340,31 @@ type TileEvent struct {
 }
 
 type RenderInfo struct {
-	Width      int `json:"width"`
-	Height     int `json:"height"`
-	TotalTiles int `json:"totalTiles"`
+	Width      int    `json:"width"`
+	Height     int    `json:"height"`
+	TotalTiles int    `json:"totalTiles"`
+	Error      string `json:"error,omitempty"`
 }
 
 func (a *App) StartRender(config RenderConfig) RenderInfo {
 	a.mu.Lock()
 	if a.rendering {
 		a.mu.Unlock()
-		return RenderInfo{}
+		return RenderInfo{Error: "already rendering"}
 	}
 	a.rendering = true
 	a.lastGBuf = nil
 	renderCtx, cancel := context.WithCancel(a.ctx)
 	a.cancelRender = cancel
+
+	// Snapshot scene state under lock
+	objects := make([]SceneObjectDef, len(a.sceneObjects))
+	copy(objects, a.sceneObjects)
+	contents := make(map[string]string, len(a.objContents))
+	for k, v := range a.objContents {
+		contents[k] = v
+	}
+	env := a.environment
 	a.mu.Unlock()
 
 	if config.Width <= 0 {
@@ -92,21 +383,34 @@ func (a *App) StartRender(config RenderConfig) RenderInfo {
 		config.TileSize = 16
 	}
 
-	r := render.NewRenderer(
-		config.Width, config.Height,
-		config.SamplesPerPixel, config.MaxDepth, 2,
-	)
-	r.TileSize = config.TileSize
-
-	aspectRatio := float64(config.Width) / float64(config.Height)
-	var camera core.Camera
-	var sc scene.Scene
-	switch config.Scene {
-	case "cornell":
-		camera, sc = buildCornellBox(aspectRatio)
-	default:
-		camera, sc = buildTrianglePlane(aspectRatio)
+	// Build scene from current objects.
+	sc, err := buildSceneFromObjects(objects, contents, env)
+	if err != nil {
+		a.mu.Lock()
+		a.rendering = false
+		a.cancelRender = nil
+		a.mu.Unlock()
+		cancel()
+		return RenderInfo{Error: err.Error()}
 	}
+
+	// Camera — apply defaults if zero.
+	cam := config.Camera
+	from := vec3.New(cam.From[0], cam.From[1], cam.From[2])
+	at := vec3.New(cam.At[0], cam.At[1], cam.At[2])
+	fov := cam.FOV
+	if from == (vec3.Vec3{}) && at == (vec3.Vec3{}) {
+		from = vec3.New(-3, 1.2, -6)
+		at = vec3.New(0, 0.9, 0)
+	}
+	if fov <= 0 {
+		fov = 55
+	}
+	aspectRatio := float64(config.Width) / float64(config.Height)
+	camera := core.NewCameraSimple(from, at, fov, aspectRatio)
+
+	r := render.NewRenderer(config.Width, config.Height, config.SamplesPerPixel, config.MaxDepth, 2)
+	r.TileSize = config.TileSize
 
 	tilesX := int(math.Ceil(float64(config.Width) / float64(config.TileSize)))
 	tilesY := int(math.Ceil(float64(config.Height) / float64(config.TileSize)))
@@ -132,7 +436,6 @@ func (a *App) StartRender(config RenderConfig) RenderInfo {
 
 	go func() {
 		defer func() {
-			// Unblock any paused workers before marking render as done.
 			a.pauseMu.Lock()
 			a.paused = false
 			a.pauseCond.Broadcast()
@@ -177,8 +480,6 @@ func (a *App) StartRender(config RenderConfig) RenderInfo {
 			wailsRuntime.EventsEmit(a.ctx, "tile:complete", evt)
 		})
 
-		// Capture G-buffers for guided denoising (fast: 1 ray/pixel, no bouncing).
-		// Only do this when the render completed normally, not when cancelled.
 		var gbuf *render.GBuffers
 		if renderCtx.Err() == nil {
 			g := r.RenderGBuffers(camera, sc)
@@ -209,7 +510,6 @@ func (a *App) StopRender() {
 	}
 	a.mu.Unlock()
 
-	// Unblock paused workers so they notice the cancelled context and exit.
 	a.pauseMu.Lock()
 	a.paused = false
 	a.pauseCond.Broadcast()
@@ -235,8 +535,6 @@ func (a *App) ResumeRender() {
 	a.pauseMu.Unlock()
 }
 
-// ApplyDenoise runs the selected denoiser on the last rendered image.
-// method: "bilateral" or "nlm"
 func (a *App) ApplyDenoise(method string) bool {
 	a.mu.Lock()
 	if a.rendering || a.lastPixels == nil {
@@ -313,28 +611,4 @@ func clampByte(v float64) byte {
 		return 255
 	}
 	return byte(i)
-}
-
-func buildCornellBox(aspectRatio float64) (core.Camera, scene.Scene) {
-	camera := core.NewCameraSimple(
-		vec3.New(278, 278, -800),
-		vec3.New(278, 278, 0),
-		40, aspectRatio,
-	)
-	objects, _ := createCornellBox()
-	sc := scene.NewScene(objects, scene.BlackEnvironment())
-	return camera, sc
-}
-
-func buildTrianglePlane(aspectRatio float64) (core.Camera, scene.Scene) {
-	camera := core.NewCameraSimple(
-		vec3.New(-3, 1.2, -6),
-		vec3.New(0, 0.9, 0),
-		55, aspectRatio,
-	)
-	objects, _ := createTrianglePlaneScene()
-	sky := scene.OutdoorDayOptions()
-	sky.SunDirection = vec3.New(0.20, 0.30, 0.93).Normalize()
-	sc := scene.NewScene(objects, scene.NewSkyEnvironment(sky))
-	return camera, sc
 }
