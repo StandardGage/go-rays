@@ -8,6 +8,8 @@ import (
 
 type Triangle struct {
 	V0, V1, V2 vec3.Vec3
+	N0, N1, N2 vec3.Vec3 // per-vertex normals (used when smooth == true)
+	smooth     bool
 	Material   core.Material
 	BBox       core.AABB
 }
@@ -43,6 +45,15 @@ func NewTriangle(v0, v1, v2 vec3.Vec3, material core.Material) *Triangle {
 	}
 }
 
+// NewSmoothTriangle creates a triangle that interpolates per-vertex normals
+// using barycentric coordinates, producing smooth shading across the surface.
+func NewSmoothTriangle(v0, v1, v2, n0, n1, n2 vec3.Vec3, material core.Material) *Triangle {
+	t := NewTriangle(v0, v1, v2, material)
+	t.N0, t.N1, t.N2 = n0, n1, n2
+	t.smooth = true
+	return t
+}
+
 func (t *Triangle) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool {
 	e1 := t.V1.Sub(t.V0)
 	e2 := t.V2.Sub(t.V0)
@@ -74,7 +85,15 @@ func (t *Triangle) Hit(r core.Ray, tMin, tMax float64, rec *core.HitRecord) bool
 
 	rec.T = root
 	rec.Point = r.At(rec.T)
-	outwardNormal := e1.Cross(e2).Normalize()
+
+	var outwardNormal vec3.Vec3
+	if t.smooth {
+		w := 1.0 - u - v
+		outwardNormal = t.N0.MulScalar(w).Add(t.N1.MulScalar(u)).Add(t.N2.MulScalar(v)).Normalize()
+	} else {
+		outwardNormal = e1.Cross(e2).Normalize()
+	}
+
 	rec.SetFaceNormal(r, outwardNormal)
 	rec.Material = t.Material
 	rec.Object = t

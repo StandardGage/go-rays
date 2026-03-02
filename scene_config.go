@@ -29,8 +29,9 @@ type SceneObjectDef struct {
 	Scale    [3]float64     `json:"scale"` // per-axis scale multiplier [X, Y, Z]
 	Radius   float64        `json:"radius"`   // sphere
 	Size     [3]float64     `json:"size"`     // box: x/y/z; rect: width(X)=Size[0], height(Z)=Size[2]
-	Vertices [3][3]float64  `json:"vertices"` // triangle: world-space v0, v1, v2
-	Material MaterialConfig `json:"material"`
+	Vertices      [3][3]float64 `json:"vertices"`      // triangle: world-space v0, v1, v2
+	SmoothShading bool          `json:"smoothShading"` // OBJ only: interpolate vertex normals
+	Material      MaterialConfig `json:"material"`
 }
 
 // CameraConfig holds camera parameters for a render.
@@ -136,7 +137,7 @@ func buildObject(def SceneObjectDef, objContents map[string]string) ([]core.Hitt
 		if !ok {
 			return nil, fmt.Errorf("OBJ content not found for object %s", def.ID)
 		}
-		return scene.LoadOBJ(content, pos, rotRad, vec3.New(sx, sy, sz), mat)
+		return scene.LoadOBJ(content, pos, rotRad, vec3.New(sx, sy, sz), mat, def.SmoothShading)
 
 	default:
 		return nil, fmt.Errorf("unknown object type: %s", def.Type)

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"encoding/base64"
 	"fmt"
 	"gorays/color"
@@ -14,6 +15,9 @@ import (
 
 	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
+
+//go:embed models/Suzanne.obj
+var suzanneOBJ string
 
 type App struct {
 	ctx          context.Context
@@ -59,21 +63,28 @@ type PresetResult struct {
 }
 
 // LoadPreset replaces the current scene with a named preset and returns it.
-// name: "cornell" | "triangle_plane"
+// name: "cornell" | "triangle_plane" | "cornell_suzanne"
 func (a *App) LoadPreset(name string) (PresetResult, error) {
 	var objs []SceneObjectDef
 	var env string
 	var cam CameraConfig
+	// presetOBJContent is non-empty when the preset includes an embedded OBJ object.
+	var presetOBJContent string
 
 	switch name {
 	case "cornell":
 		objs = cornellBoxPreset()
 		env = "black"
-		cam = CameraConfig{From: [3]float64{278, 278, -800}, At: [3]float64{278, 278, 0}, FOV: 40}
+		cam = CameraConfig{From: [3]float64{2.78, 2.78, -8}, At: [3]float64{2.78, 2.78, 0}, FOV: 40}
 	case "triangle_plane":
 		objs = trianglePlanePreset()
 		env = "sky_outdoor"
 		cam = CameraConfig{From: [3]float64{-3, 1.2, -6}, At: [3]float64{0, 0.9, 0}, FOV: 55}
+	case "cornell_suzanne":
+		objs = cornellSuzannePreset()
+		env = "black"
+		cam = CameraConfig{From: [3]float64{2.78, 2.78, -8}, At: [3]float64{2.78, 2.78, 0}, FOV: 40}
+		presetOBJContent = suzanneOBJ
 	default:
 		return PresetResult{}, fmt.Errorf("unknown preset: %s", name)
 	}
@@ -82,58 +93,99 @@ func (a *App) LoadPreset(name string) (PresetResult, error) {
 	defer a.mu.Unlock()
 
 	// Assign fresh IDs to all preset objects.
+	newObjContents := make(map[string]string)
 	for i := range objs {
 		a.nextID++
 		objs[i].ID = fmt.Sprintf("%d", a.nextID)
+		if objs[i].Type == "obj" && presetOBJContent != "" {
+			newObjContents[objs[i].ID] = presetOBJContent
+		}
 	}
 
 	a.sceneObjects = objs
-	a.objContents = make(map[string]string)
+	a.objContents = newObjContents
 	a.environment = env
 
 	return PresetResult{Objects: objs, Environment: env, Camera: cam}, nil
 }
 
 // cornellBoxPreset returns SceneObjectDefs matching the classic Cornell Box.
+// All units are in scene-space (~5.5 units across). Camera sits at Z=-8 looking toward Z=0.
 // Rect orientation: rotation=(0,0,90) makes edge1 point along +Y (left/right walls);
 // rotation=(-90,0,0) makes edge2 point along +Y (back/front walls).
 func cornellBoxPreset() []SceneObjectDef {
 	white := MaterialConfig{Type: "lambertian", Color: [3]float64{0.73, 0.73, 0.73}}
 	return []SceneObjectDef{
 		// Area light (ceiling emitter)
-		{Type: "rect", Name: "Light", Position: [3]float64{200, 554, 0}, Scale: [3]float64{1, 1, 1},
-			Size: [3]float64{130, 0, 105}, Material: MaterialConfig{Type: "emissive", Color: [3]float64{1, 1, 1}, Intensity: 40}},
+		{Type: "rect", Name: "Light", Position: [3]float64{2, 5.54, 0}, Scale: [3]float64{1, 1, 1},
+			Size: [3]float64{1.3, 0, 1.05}, Material: MaterialConfig{Type: "emissive", Color: [3]float64{1, 1, 1}, Intensity: 40}},
 		// Metal sphere
-		{Type: "sphere", Name: "Metal Sphere", Position: [3]float64{190, 420, 190}, Scale: [3]float64{1, 1, 1},
-			Radius: 90, Material: MaterialConfig{Type: "metal", Color: [3]float64{0.8, 0.8, 0.9}, Fuzz: 0}},
+		{Type: "sphere", Name: "Metal Sphere", Position: [3]float64{1.9, 4.2, 1.9}, Scale: [3]float64{1, 1, 1},
+			Radius: 0.9, Material: MaterialConfig{Type: "metal", Color: [3]float64{0.8, 0.8, 0.9}, Fuzz: 0}},
 		// White sphere
-		{Type: "sphere", Name: "White Sphere", Position: [3]float64{190, 90, 190}, Scale: [3]float64{1, 1, 1},
-			Radius: 90, Material: white},
+		{Type: "sphere", Name: "White Sphere", Position: [3]float64{1.9, 0.9, 1.9}, Scale: [3]float64{1, 1, 1},
+			Radius: 0.9, Material: white},
 		// Glass box
-		{Type: "box", Name: "Glass Box", Position: [3]float64{350, 0, 350}, Scale: [3]float64{1, 1, 1},
-			Size: [3]float64{120, 300, 120}, Rotation: [3]float64{0, 15, 0},
+		{Type: "box", Name: "Glass Box", Position: [3]float64{3.5, 0, 3.5}, Scale: [3]float64{1, 1, 1},
+			Size: [3]float64{1.2, 3, 1.2}, Rotation: [3]float64{0, 15, 0},
 			Material: MaterialConfig{Type: "dielectric", RefIdx: 1.5}},
 		// Floor
-		{Type: "rect", Name: "Floor", Position: [3]float64{0, 0, -1000}, Scale: [3]float64{1, 1, 1},
-			Size: [3]float64{555, 0, 1555}, Material: white},
+		{Type: "rect", Name: "Floor", Position: [3]float64{0, 0, -10}, Scale: [3]float64{1, 1, 1},
+			Size: [3]float64{5.55, 0, 15.55}, Material: white},
 		// Ceiling
-		{Type: "rect", Name: "Ceiling", Position: [3]float64{0, 555, -1000}, Scale: [3]float64{1, 1, 1},
-			Size: [3]float64{555, 0, 1555}, Material: white},
+		{Type: "rect", Name: "Ceiling", Position: [3]float64{0, 5.55, -10}, Scale: [3]float64{1, 1, 1},
+			Size: [3]float64{5.55, 0, 15.55}, Material: white},
 		// Left wall (green) — rotation Z+90° rotates edge1 from +X to +Y
-		{Type: "rect", Name: "Left Wall (Green)", Position: [3]float64{0, 0, -1000}, Scale: [3]float64{1, 1, 1},
-			Rotation: [3]float64{0, 0, 90}, Size: [3]float64{555, 0, 1555},
+		{Type: "rect", Name: "Left Wall (Green)", Position: [3]float64{0, 0, -10}, Scale: [3]float64{1, 1, 1},
+			Rotation: [3]float64{0, 0, 90}, Size: [3]float64{5.55, 0, 15.55},
 			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.12, 0.45, 0.15}}},
 		// Right wall (red)
-		{Type: "rect", Name: "Right Wall (Red)", Position: [3]float64{555, 0, -1000}, Scale: [3]float64{1, 1, 1},
-			Rotation: [3]float64{0, 0, 90}, Size: [3]float64{555, 0, 1555},
+		{Type: "rect", Name: "Right Wall (Red)", Position: [3]float64{5.55, 0, -10}, Scale: [3]float64{1, 1, 1},
+			Rotation: [3]float64{0, 0, 90}, Size: [3]float64{5.55, 0, 15.55},
 			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.65, 0.05, 0.05}}},
 		// Back wall — rotation X-90° rotates edge2 from +Z to +Y
-		{Type: "rect", Name: "Back Wall", Position: [3]float64{0, 0, 555}, Scale: [3]float64{1, 1, 1},
-			Rotation: [3]float64{-90, 0, 0}, Size: [3]float64{555, 0, 555},
+		{Type: "rect", Name: "Back Wall", Position: [3]float64{0, 0, 5.55}, Scale: [3]float64{1, 1, 1},
+			Rotation: [3]float64{-90, 0, 0}, Size: [3]float64{5.55, 0, 5.55},
 			Material: white},
 		// Front wall (behind camera, closes the box)
-		{Type: "rect", Name: "Front Wall", Position: [3]float64{0, 0, -1000}, Scale: [3]float64{1, 1, 1},
-			Rotation: [3]float64{-90, 0, 0}, Size: [3]float64{555, 0, 555},
+		{Type: "rect", Name: "Front Wall", Position: [3]float64{0, 0, -10}, Scale: [3]float64{1, 1, 1},
+			Rotation: [3]float64{-90, 0, 0}, Size: [3]float64{5.55, 0, 5.55},
+			Material: white},
+	}
+}
+
+// cornellSuzannePreset returns Cornell Box walls/light with Suzanne center-stage.
+func cornellSuzannePreset() []SceneObjectDef {
+	white := MaterialConfig{Type: "lambertian", Color: [3]float64{0.73, 0.73, 0.73}}
+	return []SceneObjectDef{
+		// Area light (ceiling emitter)
+		{Type: "rect", Name: "Light", Position: [3]float64{2, 5.54, 0}, Scale: [3]float64{1, 1, 1},
+			Size: [3]float64{1.3, 0, 1.05}, Material: MaterialConfig{Type: "emissive", Color: [3]float64{1, 1, 1}, Intensity: 40}},
+		// Suzanne — normalized to unit extent by LoadOBJ, scaled to 2 units, centered in the box
+		{Type: "obj", Name: "Suzanne", Position: [3]float64{2.78, 2.6, 2.78}, Scale: [3]float64{2, 2, 2},
+			Rotation: [3]float64{0, 180, 0}, SmoothShading: true,
+			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.8, 0.55, 0.2}}},
+		// Floor
+		{Type: "rect", Name: "Floor", Position: [3]float64{0, 0, -10}, Scale: [3]float64{1, 1, 1},
+			Size: [3]float64{5.55, 0, 15.55}, Material: white},
+		// Ceiling
+		{Type: "rect", Name: "Ceiling", Position: [3]float64{0, 5.55, -10}, Scale: [3]float64{1, 1, 1},
+			Size: [3]float64{5.55, 0, 15.55}, Material: white},
+		// Left wall (green)
+		{Type: "rect", Name: "Left Wall (Green)", Position: [3]float64{0, 0, -10}, Scale: [3]float64{1, 1, 1},
+			Rotation: [3]float64{0, 0, 90}, Size: [3]float64{5.55, 0, 15.55},
+			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.12, 0.45, 0.15}}},
+		// Right wall (red)
+		{Type: "rect", Name: "Right Wall (Red)", Position: [3]float64{5.55, 0, -10}, Scale: [3]float64{1, 1, 1},
+			Rotation: [3]float64{0, 0, 90}, Size: [3]float64{5.55, 0, 15.55},
+			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.65, 0.05, 0.05}}},
+		// Back wall
+		{Type: "rect", Name: "Back Wall", Position: [3]float64{0, 0, 5.55}, Scale: [3]float64{1, 1, 1},
+			Rotation: [3]float64{-90, 0, 0}, Size: [3]float64{5.55, 0, 5.55},
+			Material: white},
+		// Front wall
+		{Type: "rect", Name: "Front Wall", Position: [3]float64{0, 0, -10}, Scale: [3]float64{1, 1, 1},
+			Rotation: [3]float64{-90, 0, 0}, Size: [3]float64{5.55, 0, 5.55},
 			Material: white},
 	}
 }

@@ -46,6 +46,7 @@ export namespace main {
 	    radius: number;
 	    size: number[];
 	    vertices: number[][];
+	    smoothShading: boolean;
 	    material: MaterialConfig;
 	
 	    static createFrom(source: any = {}) {
@@ -63,6 +64,7 @@ export namespace main {
 	        this.radius = source["radius"];
 	        this.size = source["size"];
 	        this.vertices = source["vertices"];
+	        this.smoothShading = source["smoothShading"];
 	        this.material = this.convertValues(source["material"], MaterialConfig);
 	    }
 	

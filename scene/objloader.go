@@ -9,12 +9,15 @@ import (
 	"strings"
 )
 
-func LoadOBJ(content string, position, rotation vec3.Vec3, scaleXYZ vec3.Vec3, mat core.Material) ([]core.Hittable, error) {
+func LoadOBJ(content string, position, rotation vec3.Vec3, scaleXYZ vec3.Vec3, mat core.Material, smoothShading bool) ([]core.Hittable, error) {
 	var verts []vec3.Vec3 // 1-indexed (OBJ convention)
+	var norms []vec3.Vec3 // 1-indexed
 
 	verts = append(verts, vec3.Vec3{})
+	norms = append(norms, vec3.Vec3{})
 
-	type face struct{ a, b, c int }
+	type faceVert struct{ v, n int }
+	type face struct{ a, b, c faceVert }
 	var faces []face
 
 	for _, rawLine := range strings.Split(content, "\n") {
@@ -41,28 +44,50 @@ func LoadOBJ(content string, position, rotation vec3.Vec3, scaleXYZ vec3.Vec3, m
 			}
 			verts = append(verts, vec3.New(x, y, z))
 
+		case "vn":
+			if len(fields) < 4 {
+				continue
+			}
+			x, err1 := strconv.ParseFloat(fields[1], 64)
+			y, err2 := strconv.ParseFloat(fields[2], 64)
+			z, err3 := strconv.ParseFloat(fields[3], 64)
+			if err1 != nil || err2 != nil || err3 != nil {
+				continue
+			}
+			norms = append(norms, vec3.New(x, y, z))
+
 		case "f":
 			if len(fields) < 4 {
 				continue
 			}
-			indices := make([]int, 0, len(fields)-1)
-			for _, tok := range fields[1:] {
+			parseFaceVert := func(tok string) faceVert {
 				parts := strings.Split(tok, "/")
-				idx, err := strconv.Atoi(parts[0])
-				if err != nil {
-					continue
+				vi, _ := strconv.Atoi(parts[0])
+				if vi < 0 {
+					vi = len(verts) + vi
 				}
-				if idx < 0 {
-					// Negative index: relative to end of vertex list
-					idx = len(verts) + idx
+				var ni int
+				if len(parts) >= 3 && parts[2] != "" {
+					ni, _ = strconv.Atoi(parts[2])
+					if ni < 0 {
+						ni = len(norms) + ni
+					}
 				}
-				indices = append(indices, idx)
+				return faceVert{vi, ni}
 			}
-			if len(indices) < 3 {
+
+			fverts := make([]faceVert, 0, len(fields)-1)
+			for _, tok := range fields[1:] {
+				fv := parseFaceVert(tok)
+				if fv.v > 0 {
+					fverts = append(fverts, fv)
+				}
+			}
+			if len(fverts) < 3 {
 				continue
 			}
-			for i := 1; i < len(indices)-1; i++ {
-				faces = append(faces, face{indices[0], indices[i], indices[i+1]})
+			for i := 1; i < len(fverts)-1; i++ {
+				faces = append(faces, face{fverts[0], fverts[i], fverts[i+1]})
 			}
 		}
 	}
@@ -74,6 +99,7 @@ func LoadOBJ(content string, position, rotation vec3.Vec3, scaleXYZ vec3.Vec3, m
 		return nil, fmt.Errorf("OBJ file contains no faces")
 	}
 
+	// Auto-normalize vertices to unit extent centered at origin, then apply scale/rotate/translate.
 	minV := vec3.New(math.MaxFloat64, math.MaxFloat64, math.MaxFloat64)
 	maxV := vec3.New(-math.MaxFloat64, -math.MaxFloat64, -math.MaxFloat64)
 	for _, v := range verts[1:] {
@@ -105,14 +131,37 @@ func LoadOBJ(content string, position, rotation vec3.Vec3, scaleXYZ vec3.Vec3, m
 		transformed[i] = n
 	}
 
+	// Transform normals: inverse-transpose of scale matrix (divide by scale), then rotate, then normalize.
+	// Translation and centering do not apply to direction vectors.
+	transformedNorms := make([]vec3.Vec3, len(norms))
+	for i, n := range norms {
+		if i == 0 {
+			continue
+		}
+		n.X /= scaleXYZ.X
+		n.Y /= scaleXYZ.Y
+		n.Z /= scaleXYZ.Z
+		transformedNorms[i] = n.Rotate(rotation).Normalize()
+	}
+
 	out := make([]core.Hittable, 0, len(faces))
 	for _, f := range faces {
-		if f.a <= 0 || f.a >= len(verts) ||
-			f.b <= 0 || f.b >= len(verts) ||
-			f.c <= 0 || f.c >= len(verts) {
+		if f.a.v <= 0 || f.a.v >= len(verts) ||
+			f.b.v <= 0 || f.b.v >= len(verts) ||
+			f.c.v <= 0 || f.c.v >= len(verts) {
 			continue // skip bad indices
 		}
-		out = append(out, NewTriangle(transformed[f.a], transformed[f.b], transformed[f.c], mat))
+		va, vb, vc := transformed[f.a.v], transformed[f.b.v], transformed[f.c.v]
+
+		if smoothShading &&
+			f.a.n > 0 && f.a.n < len(norms) &&
+			f.b.n > 0 && f.b.n < len(norms) &&
+			f.c.n > 0 && f.c.n < len(norms) {
+			na, nb, nc := transformedNorms[f.a.n], transformedNorms[f.b.n], transformedNorms[f.c.n]
+			out = append(out, NewSmoothTriangle(va, vb, vc, na, nb, nc, mat))
+		} else {
+			out = append(out, NewTriangle(va, vb, vc, mat))
+		}
 	}
 
 	if len(out) == 0 {

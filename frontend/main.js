@@ -800,6 +800,7 @@ async function loadObjFile() {
             sceneObjects.push(def);
             appendObjectCard(def);
             addMeshForDef(def);
+            selectObject(def.id);
         }
     } catch (e) {
         if (e && !String(e).includes("cancelled")) console.error("Failed to load OBJ:", e);
@@ -931,6 +932,12 @@ function buildCardBodyHTML(def) {
                     <div class="xyz-field"><span class="xyz-axis">H</span><input class="card-input" data-field="size2" type="number" value="${(def.size||[1,0,1])[2]}" step="0.1" min="0.01"></div>
                 </div>
             </div>`;
+    } else if (def.type === "obj") {
+        typeSpecific = `
+            <div class="prop-row">
+                <label>Smooth Shading</label>
+                <input class="card-input" data-field="smoothShading" type="checkbox" ${def.smoothShading ? "checked" : ""}>
+            </div>`;
     }
 
     return `
@@ -1027,6 +1034,10 @@ function applyInputToDef(input, def) {
     const mat   = input.dataset.mat;
 
     if (field) {
+        if (field === "smoothShading") {
+            def.smoothShading = input.checked;
+            return;
+        }
         const val = parseFloat(input.value);
         switch (field) {
             case "pos0": def.position[0] = val; break;
