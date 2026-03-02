@@ -10,8 +10,16 @@ export function ApplyDenoise(arg1) {
   return window['go']['main']['App']['ApplyDenoise'](arg1);
 }
 
+export function DuplicateObject(arg1) {
+  return window['go']['main']['App']['DuplicateObject'](arg1);
+}
+
 export function GetEnvironment() {
   return window['go']['main']['App']['GetEnvironment']();
+}
+
+export function GetOBJContent(arg1) {
+  return window['go']['main']['App']['GetOBJContent'](arg1);
 }
 
 export function GetSceneObjects() {
@@ -36,6 +44,10 @@ export function PauseRender() {
 
 export function RemoveObject(arg1) {
   return window['go']['main']['App']['RemoveObject'](arg1);
+}
+
+export function ReplaceScene(arg1) {
+  return window['go']['main']['App']['ReplaceScene'](arg1);
 }
 
 export function ResumeRender() {

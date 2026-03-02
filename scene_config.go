@@ -26,7 +26,7 @@ type SceneObjectDef struct {
 	Name     string         `json:"name"`
 	Position [3]float64     `json:"position"` // world position
 	Rotation [3]float64     `json:"rotation"` // Euler angles in degrees → radians internally
-	Scale    float64        `json:"scale"`
+	Scale    [3]float64     `json:"scale"` // per-axis scale multiplier [X, Y, Z]
 	Radius   float64        `json:"radius"`   // sphere
 	Size     [3]float64     `json:"size"`     // box: x/y/z; rect: width(X)=Size[0], height(Z)=Size[2]
 	Vertices [3][3]float64  `json:"vertices"` // triangle: world-space v0, v1, v2
@@ -69,21 +69,33 @@ func buildObject(def SceneObjectDef, objContents map[string]string) ([]core.Hitt
 	mat := buildMaterial(def.Material)
 	pos := vec3.New(def.Position[0], def.Position[1], def.Position[2])
 	rotRad := vec3.New(deg2rad(def.Rotation[0]), deg2rad(def.Rotation[1]), deg2rad(def.Rotation[2]))
-	sc := def.Scale
-	if sc == 0 {
-		sc = 1.0
+
+	// Per-axis scale; default each zero axis to 1.
+	sx, sy, sz := def.Scale[0], def.Scale[1], def.Scale[2]
+	if sx == 0 {
+		sx = 1.0
+	}
+	if sy == 0 {
+		sy = 1.0
+	}
+	if sz == 0 {
+		sz = 1.0
 	}
 
 	switch def.Type {
 	case "sphere":
-		r := def.Radius * sc
+		r := def.Radius
 		if r <= 0 {
 			r = 0.5
 		}
-		return []core.Hittable{scene.NewSphere(pos, r, mat)}, nil
+		// Uniform scale → fast Sphere; any per-axis stretch → Ellipsoid.
+		if sx == sy && sy == sz {
+			return []core.Hittable{scene.NewSphere(pos, r*sx, mat)}, nil
+		}
+		return []core.Hittable{scene.NewEllipsoid(pos, vec3.New(r*sx, r*sy, r*sz), mat)}, nil
 
 	case "box":
-		size := vec3.New(def.Size[0]*sc, def.Size[1]*sc, def.Size[2]*sc)
+		size := vec3.New(def.Size[0]*sx, def.Size[1]*sy, def.Size[2]*sz)
 		if size.X <= 0 {
 			size.X = 1
 		}
@@ -100,8 +112,8 @@ func buildObject(def SceneObjectDef, objContents map[string]string) ([]core.Hitt
 		return []core.Hittable{scene.NewPlane(pos, normal, mat)}, nil
 
 	case "rect":
-		w := def.Size[0] * sc
-		h := def.Size[2] * sc // Size[2] = height along Z axis
+		w := def.Size[0] * sx
+		h := def.Size[2] * sz // Size[2] = height along Z axis
 		if w <= 0 {
 			w = 1
 		}
@@ -124,7 +136,7 @@ func buildObject(def SceneObjectDef, objContents map[string]string) ([]core.Hitt
 		if !ok {
 			return nil, fmt.Errorf("OBJ content not found for object %s", def.ID)
 		}
-		return scene.LoadOBJ(content, pos, rotRad, sc, mat)
+		return scene.LoadOBJ(content, pos, rotRad, vec3.New(sx, sy, sz), mat)
 
 	default:
 		return nil, fmt.Errorf("unknown object type: %s", def.Type)

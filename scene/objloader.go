@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-func LoadOBJ(content string, position, rotation vec3.Vec3, scale float64, mat core.Material) ([]core.Hittable, error) {
+func LoadOBJ(content string, position, rotation vec3.Vec3, scaleXYZ vec3.Vec3, mat core.Material) ([]core.Hittable, error) {
 	var verts []vec3.Vec3 // 1-indexed (OBJ convention)
 
 	verts = append(verts, vec3.Vec3{})
@@ -97,7 +97,9 @@ func LoadOBJ(content string, position, rotation vec3.Vec3, scale float64, mat co
 			continue
 		}
 		n := v.Sub(center).MulScalar(invExtent)
-		n = n.MulScalar(scale)
+		n.X *= scaleXYZ.X
+		n.Y *= scaleXYZ.Y
+		n.Z *= scaleXYZ.Z
 		n = n.Rotate(rotation)
 		n = n.Add(position)
 		transformed[i] = n

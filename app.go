@@ -101,38 +101,38 @@ func cornellBoxPreset() []SceneObjectDef {
 	white := MaterialConfig{Type: "lambertian", Color: [3]float64{0.73, 0.73, 0.73}}
 	return []SceneObjectDef{
 		// Area light (ceiling emitter)
-		{Type: "rect", Name: "Light", Position: [3]float64{200, 554, 0}, Scale: 1,
+		{Type: "rect", Name: "Light", Position: [3]float64{200, 554, 0}, Scale: [3]float64{1, 1, 1},
 			Size: [3]float64{130, 0, 105}, Material: MaterialConfig{Type: "emissive", Color: [3]float64{1, 1, 1}, Intensity: 40}},
 		// Metal sphere
-		{Type: "sphere", Name: "Metal Sphere", Position: [3]float64{190, 420, 190}, Scale: 1,
+		{Type: "sphere", Name: "Metal Sphere", Position: [3]float64{190, 420, 190}, Scale: [3]float64{1, 1, 1},
 			Radius: 90, Material: MaterialConfig{Type: "metal", Color: [3]float64{0.8, 0.8, 0.9}, Fuzz: 0}},
 		// White sphere
-		{Type: "sphere", Name: "White Sphere", Position: [3]float64{190, 90, 190}, Scale: 1,
+		{Type: "sphere", Name: "White Sphere", Position: [3]float64{190, 90, 190}, Scale: [3]float64{1, 1, 1},
 			Radius: 90, Material: white},
 		// Glass box
-		{Type: "box", Name: "Glass Box", Position: [3]float64{350, 0, 350}, Scale: 1,
+		{Type: "box", Name: "Glass Box", Position: [3]float64{350, 0, 350}, Scale: [3]float64{1, 1, 1},
 			Size: [3]float64{120, 300, 120}, Rotation: [3]float64{0, 15, 0},
 			Material: MaterialConfig{Type: "dielectric", RefIdx: 1.5}},
 		// Floor
-		{Type: "rect", Name: "Floor", Position: [3]float64{0, 0, -1000}, Scale: 1,
+		{Type: "rect", Name: "Floor", Position: [3]float64{0, 0, -1000}, Scale: [3]float64{1, 1, 1},
 			Size: [3]float64{555, 0, 1555}, Material: white},
 		// Ceiling
-		{Type: "rect", Name: "Ceiling", Position: [3]float64{0, 555, -1000}, Scale: 1,
+		{Type: "rect", Name: "Ceiling", Position: [3]float64{0, 555, -1000}, Scale: [3]float64{1, 1, 1},
 			Size: [3]float64{555, 0, 1555}, Material: white},
 		// Left wall (green) — rotation Z+90° rotates edge1 from +X to +Y
-		{Type: "rect", Name: "Left Wall (Green)", Position: [3]float64{0, 0, -1000}, Scale: 1,
+		{Type: "rect", Name: "Left Wall (Green)", Position: [3]float64{0, 0, -1000}, Scale: [3]float64{1, 1, 1},
 			Rotation: [3]float64{0, 0, 90}, Size: [3]float64{555, 0, 1555},
 			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.12, 0.45, 0.15}}},
 		// Right wall (red)
-		{Type: "rect", Name: "Right Wall (Red)", Position: [3]float64{555, 0, -1000}, Scale: 1,
+		{Type: "rect", Name: "Right Wall (Red)", Position: [3]float64{555, 0, -1000}, Scale: [3]float64{1, 1, 1},
 			Rotation: [3]float64{0, 0, 90}, Size: [3]float64{555, 0, 1555},
 			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.65, 0.05, 0.05}}},
 		// Back wall — rotation X-90° rotates edge2 from +Z to +Y
-		{Type: "rect", Name: "Back Wall", Position: [3]float64{0, 0, 555}, Scale: 1,
+		{Type: "rect", Name: "Back Wall", Position: [3]float64{0, 0, 555}, Scale: [3]float64{1, 1, 1},
 			Rotation: [3]float64{-90, 0, 0}, Size: [3]float64{555, 0, 555},
 			Material: white},
 		// Front wall (behind camera, closes the box)
-		{Type: "rect", Name: "Front Wall", Position: [3]float64{0, 0, -1000}, Scale: 1,
+		{Type: "rect", Name: "Front Wall", Position: [3]float64{0, 0, -1000}, Scale: [3]float64{1, 1, 1},
 			Rotation: [3]float64{-90, 0, 0}, Size: [3]float64{555, 0, 555},
 			Material: white},
 	}
@@ -142,18 +142,18 @@ func cornellBoxPreset() []SceneObjectDef {
 func trianglePlanePreset() []SceneObjectDef {
 	return []SceneObjectDef{
 		// Ground plane
-		{Type: "plane", Name: "Ground", Scale: 1,
+		{Type: "plane", Name: "Ground", Scale: [3]float64{1, 1, 1},
 			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.3, 0.7, 0.3}}},
 		// Triangle (world-space vertices stored directly)
-		{Type: "triangle", Name: "Triangle", Scale: 1,
+		{Type: "triangle", Name: "Triangle", Scale: [3]float64{1, 1, 1},
 			Vertices: [3][3]float64{{-0.6, 0, 0.2}, {0.6, 0, 0.2}, {0, 1.2, 0.2}},
 			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.2, 0.6, 0.9}}},
 		// Orange box
-		{Type: "box", Name: "Orange Box", Position: [3]float64{-2, 0, -0.2}, Scale: 1,
+		{Type: "box", Name: "Orange Box", Position: [3]float64{-2, 0, -0.2}, Scale: [3]float64{1, 1, 1},
 			Size: [3]float64{0.8, 0.8, 0.8}, Rotation: [3]float64{0, 20, 0},
 			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.85, 0.35, 0.25}}},
 		// Metal sphere
-		{Type: "sphere", Name: "Metal Sphere", Position: [3]float64{1.7, 0.5, 0.2}, Scale: 1,
+		{Type: "sphere", Name: "Metal Sphere", Position: [3]float64{1.7, 0.5, 0.2}, Scale: [3]float64{1, 1, 1},
 			Radius: 0.5, Material: MaterialConfig{Type: "metal", Color: [3]float64{0.9, 0.9, 0.95}, Fuzz: 0.05}},
 	}
 }
@@ -197,7 +197,7 @@ func (a *App) AddBuiltinObject(objType string) SceneObjectDef {
 			Type:     "sphere",
 			Name:     fmt.Sprintf("Sphere %d", a.nextID),
 			Position: [3]float64{0, 0.5, 0},
-			Scale:    1.0,
+			Scale:    [3]float64{1, 1, 1},
 			Radius:   0.5,
 			Material: gray,
 		}
@@ -207,7 +207,7 @@ func (a *App) AddBuiltinObject(objType string) SceneObjectDef {
 			Type:     "box",
 			Name:     fmt.Sprintf("Box %d", a.nextID),
 			Position: [3]float64{0, 0, 0},
-			Scale:    1.0,
+			Scale:    [3]float64{1, 1, 1},
 			Size:     [3]float64{1, 1, 1},
 			Material: gray,
 		}
@@ -217,7 +217,7 @@ func (a *App) AddBuiltinObject(objType string) SceneObjectDef {
 			Type:     "plane",
 			Name:     fmt.Sprintf("Plane %d", a.nextID),
 			Position: [3]float64{0, 0, 0},
-			Scale:    1.0,
+			Scale:    [3]float64{1, 1, 1},
 			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.3, 0.6, 0.3}},
 		}
 	case "rect":
@@ -226,7 +226,7 @@ func (a *App) AddBuiltinObject(objType string) SceneObjectDef {
 			Type:     "rect",
 			Name:     fmt.Sprintf("Rect %d", a.nextID),
 			Position: [3]float64{0, 0, 0},
-			Scale:    1.0,
+			Scale:    [3]float64{1, 1, 1},
 			Size:     [3]float64{1, 0, 1}, // Size[0]=width, Size[1]=height (Z)
 			Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.8, 0.8, 0.8}},
 		}
@@ -236,7 +236,7 @@ func (a *App) AddBuiltinObject(objType string) SceneObjectDef {
 			Type:     "sphere",
 			Name:     fmt.Sprintf("Object %d", a.nextID),
 			Position: [3]float64{0, 0.5, 0},
-			Scale:    1.0,
+			Scale:    [3]float64{1, 1, 1},
 			Radius:   0.5,
 			Material: gray,
 		}
@@ -288,7 +288,7 @@ func (a *App) OpenAndAddObjFile() (SceneObjectDef, error) {
 		Type:     "obj",
 		Name:     name,
 		Position: [3]float64{0, 0, 0},
-		Scale:    1.0,
+		Scale:    [3]float64{1, 1, 1},
 		Material: MaterialConfig{Type: "lambertian", Color: [3]float64{0.7, 0.7, 0.7}},
 	}
 
@@ -308,6 +308,12 @@ func (a *App) UpdateObject(def SceneObjectDef) {
 	}
 }
 
+func (a *App) GetOBJContent(id string) string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.objContents[id]
+}
+
 func (a *App) RemoveObject(id string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -318,6 +324,44 @@ func (a *App) RemoveObject(id string) {
 			return
 		}
 	}
+}
+
+// ReplaceScene atomically replaces the full scene object list (used by JS undo).
+func (a *App) ReplaceScene(objects []SceneObjectDef) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.sceneObjects = objects
+}
+
+// DuplicateObject creates an independent copy of the supplied def with a new ID.
+// The caller passes the current JS-side def so Go always uses the latest values
+// rather than its own potentially-stale copy (avoids async UpdateObject races).
+func (a *App) DuplicateObject(src SceneObjectDef) (SceneObjectDef, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	// Upsert the source def so Go state stays in sync with the JS-side version.
+	found := false
+	for i, obj := range a.sceneObjects {
+		if obj.ID == src.ID {
+			a.sceneObjects[i] = src
+			found = true
+			break
+		}
+	}
+	if !found {
+		return SceneObjectDef{}, fmt.Errorf("object %s not found", src.ID)
+	}
+	newDef := src // arrays are value types in Go — this is a true deep copy
+	a.nextID++
+	newDef.ID = fmt.Sprintf("%d", a.nextID)
+	newDef.Name = src.Name + " (copy)"
+	if src.Type == "obj" {
+		if content, ok := a.objContents[src.ID]; ok {
+			a.objContents[newDef.ID] = content
+		}
+	}
+	a.sceneObjects = append(a.sceneObjects, newDef)
+	return newDef, nil
 }
 
 // ─── Rendering ───────────────────────────────────────────────────────────────

@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Go Path Tracer</title>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+        }
+    }
+    </script>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -82,9 +90,24 @@
             </div>
         </div>
 
-        <!-- CENTER: canvas -->
+        <!-- CENTER: split render + 3D viewport -->
         <div id="canvas-container">
-            <canvas id="render-canvas"></canvas>
+            <div id="render-pane">
+                <canvas id="render-canvas"></canvas>
+            </div>
+            <div id="pane-divider"></div>
+            <div id="viewport-pane">
+                <div id="viewport-toolbar">
+                    <span class="vp-label">3D View</span>
+                    <button id="vp-translate-btn" class="vp-tool-btn active" title="Move objects (G)">Move</button>
+                    <button id="vp-rotate-btn"    class="vp-tool-btn"        title="Rotate objects (R)">Rotate</button>
+                    <button id="vp-scale-btn"     class="vp-tool-btn"        title="Scale objects (S)">Scale</button>
+                    <span id="snap-indicator" title="Snap active (hold Shift)">⊞ Snap</span>
+                    <div class="vp-spacer"></div>
+                    <button id="vp-deselect-btn" class="vp-tool-btn" title="Deselect (Esc)" style="display:none">Deselect</button>
+                </div>
+                <canvas id="viewport-canvas"></canvas>
+            </div>
         </div>
 
         <!-- RIGHT SIDEBAR: scene objects -->
@@ -129,6 +152,6 @@
     </div>
 
     <script src="wailsjs/runtime/runtime.js"></script>
-    <script src="main.js"></script>
+    <script type="module" src="main.js"></script>
 </body>
 </html>

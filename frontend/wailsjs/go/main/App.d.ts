@@ -6,7 +6,11 @@ export function AddBuiltinObject(arg1:string):Promise<main.SceneObjectDef>;
 
 export function ApplyDenoise(arg1:string):Promise<boolean>;
 
+export function DuplicateObject(arg1:main.SceneObjectDef):Promise<main.SceneObjectDef>;
+
 export function GetEnvironment():Promise<string>;
+
+export function GetOBJContent(arg1:string):Promise<string>;
 
 export function GetSceneObjects():Promise<Array<main.SceneObjectDef>>;
 
@@ -19,6 +23,8 @@ export function OpenAndAddObjFile():Promise<main.SceneObjectDef>;
 export function PauseRender():Promise<void>;
 
 export function RemoveObject(arg1:string):Promise<void>;
+
+export function ReplaceScene(arg1:Array<main.SceneObjectDef>):Promise<void>;
 
 export function ResumeRender():Promise<void>;
 

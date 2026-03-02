@@ -42,7 +42,7 @@ export namespace main {
 	    name: string;
 	    position: number[];
 	    rotation: number[];
-	    scale: number;
+	    scale: number[];
 	    radius: number;
 	    size: number[];
 	    vertices: number[][];
