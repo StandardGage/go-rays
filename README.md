@@ -53,9 +53,25 @@ wails build
 
 1. Launch the app (`wails dev` or the built binary).
 2. Use the **right sidebar** to add objects to the scene and configure their material, transform, and scale.
-3. Use the **left sidebar** to set camera position, render resolution, samples per pixel, and ray depth.
-4. Click **Render** — tiles will appear on the canvas as they complete.
-5. Optionally apply a denoiser after rendering from the left sidebar.
+3. Use the **3D viewport** (right pane) to visually position objects — click to select, then drag the gizmo to translate/rotate/scale. The viewport camera syncs with the render camera inputs.
+4. Use the **left sidebar** to set camera position, render resolution, samples per pixel, and ray depth.
+5. Click **Render** — tiles will appear on the canvas as they complete.
+6. Optionally apply a denoiser after rendering from the left sidebar.
+
+### Viewport Controls
+
+| Action | Input |
+|---|---|
+| Orbit | Left-drag |
+| Pan / Zoom | Right-drag / Scroll |
+| Select object | Click mesh |
+| Translate / Rotate / Scale | `G` / `R` / `S` (or toolbar buttons) |
+| Hold Ctrl while dragging | Snap (0.5 units / 15° / 0.25 scale) |
+| Deselect | Escape |
+| Delete selected | Delete / Backspace |
+| Undo / Redo | Ctrl+Z / Ctrl+Shift+Z |
+
+The render pane and viewport pane are separated by a draggable divider.
 
 ### Preset Scenes
 
